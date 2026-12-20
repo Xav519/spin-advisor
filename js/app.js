@@ -1138,7 +1138,7 @@
       + (used ? `<p><b>Now finish in the Claude Console</b> (platform.claude.com):</p><ol class="howto">`
         + `<li><b>API keys</b> page: <b>Delete</b> the key you used today (or Disable it). An expired key can only be deleted.</li>`
         + `<li><b>Cost</b> / <b>Usage</b> page: check that the Spin Advisor workspace shows only today's questions${cc && cc.n ? ` (≈ ${usd(cc.usd)} expected)` : ''}.</li></ol>`
-        + `<p class="muted">Next session: create a fresh key with a short expiry (3 hours or 1 day) and paste it in Setup → AI coach. Checklist: HOW-IT-WORKS.md, section 10.3.</p>` : '');
+        + `<p class="muted">Next session: create a fresh key with a short expiry (3 hours or 1 day) and paste it in Setup → AI coach. Checklist: HOW-IT-WORKS.md, section 9.3.</p>` : '');
     $('#endModal').classList.remove('hidden');
   }
 

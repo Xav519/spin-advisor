@@ -163,7 +163,7 @@ All of this takes **about 5 to 30 thousandths of a second**, on your own compute
 | **Deeper stacks** | Standard opening ranges, shove-vs-fold EV, and a realized-equity estimate for calls and limps |
 | **After the flop** | Ranges narrowed street by street (a bet keeps their strongest ~60%, a raise ~35%, a call drops their weakest ~30%). Equity is compared with pot odds, stack-to-pot ratio and a realization margin |
 
-Every formula and threshold is in **[play.md](play.md)**.
+Every formula and threshold, explained in plain words, is in **[HOW-IT-WORKS.md](HOW-IT-WORKS.md#4-the-maths-engine-step-by-step)**.
 </details>
 
 ---
@@ -209,7 +209,7 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 * **Fast mode** is on by default, with an automatic fallback to standard speed if it's rate-limited.
 * If you act before the answer arrives, the question is **cancelled**.
 * The coach is its own **experimental condition**, never mixed with other sessions, and it's never called in control sessions.
-* Full details (which account is billed, what leaves your computer, every safety measure): **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)**.
+* Full details (where each question goes, which account is billed, every safety measure): **[HOW-IT-WORKS.md, section 6](HOW-IT-WORKS.md#6-the-ai-coach-where-the-question-goes-and-what-comes-back)**.
 </details>
 
 ---
@@ -418,8 +418,7 @@ tools/test-engine.js    engine test suite
 | Document | For |
 |---|---|
 | **[Setup.md](Setup.md)** | Installing, configuring, the AI coach key, running a test session, fixing problems |
-| **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** | The full picture: data flow, the coach's account and safety, speed, billing |
-| **[play.md](play.md)** | Every formula, threshold and function of the engine |
+| **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** | The technical guide, in plain words: every poker concept, the maths behind each recommendation, where the coach's questions go, safety, billing, and every file and function |
 
 ---
 
