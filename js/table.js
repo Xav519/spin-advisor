@@ -81,7 +81,7 @@
       const toCall = Math.min(this.currentBet - s.bet, s.stack);
       const maxTo = s.bet + s.stack;
       const minTo = Math.min(maxTo, this.currentBet + Math.max(this.lastRaise, this.bb));
-      return { toCall, canCheck: toCall === 0, minRaiseTo: minTo, maxRaiseTo: maxTo, canRaise: maxTo > this.currentBet };
+      return { toCall, canCheck: toCall === 0, currentBet: this.currentBet, minRaiseTo: minTo, maxRaiseTo: maxTo, canRaise: maxTo > this.currentBet };
     }
 
     /* type: fold | check | call | raise | allin ; to = total street bet for raises */

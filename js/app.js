@@ -575,7 +575,7 @@
       const r = live.rec;
       const c = live.coach;
       const coachTxt = !coachOn() ? '' : c.status === 'loading' && c.key === coachSpotKey() ? ' · AI coach thinking…'
-        : c.status === 'done' && c.key === coachSpotKey() ? (c.norm.agrees && !(c.norm.category === 'raise' && r.amount && c.norm.raiseTo !== r.amount) ? ' · AI coach agrees ✓' : c.norm.agrees ? ` · AI coach: same play, raise to ${c.norm.raiseTo} ${K('⇧')}${K('↵')}` : ` · AI coach suggests <span class="g-rec ${{ fold: 'fold', check: 'check', call: 'call', raise: 'raise', allin: 'push' }[c.norm.category]}">${esc(c.norm.label)}</span> ${K('⇧')}${K('↵')}`) : '';
+        : c.status === 'done' && c.key === coachSpotKey() ? (c.norm.agrees && !(c.norm.category === 'raise' && r.amount && c.norm.raiseTo !== r.amount) ? ' · AI coach agrees ✓' : c.norm.agrees ? ` · AI coach: same play, ${esc(c.norm.label.toLowerCase())} ${K('⇧')}${K('↵')}` : ` · AI coach suggests <span class="g-rec ${{ fold: 'fold', check: 'check', call: 'call', raise: 'raise', allin: 'push' }[c.norm.category]}">${esc(c.norm.label)}</span> ${K('⇧')}${K('↵')}`) : '';
       if (r && r.category) return { step, now: `Your turn — best play: <span class="g-rec ${r.tone}">${esc(r.label)}</span> · press ${K('↵')} to play it${coachTxt}`, sub: `Or play it yourself: ${actKeys(L)}` };
       return { step, now: `Your turn — ${actKeys(L)}`, sub: r ? esc(r.rationale) : '' };
     }

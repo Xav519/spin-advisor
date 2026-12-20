@@ -548,12 +548,12 @@
     const aggressor = prefActions(A, A.h).some((a) => a.action === 'raise' || a.action === 'allin');
     if (spr <= 1.2 && e >= 0.5 + rp) return out('PUSH', 'PUSH ALL-IN', 'allin', 'push', `${pct(e)} equity with SPR ${spr.toFixed(1)} — jam and deny equity.`, details, { equity: e });
     if (e >= 0.62 + rp) {
-      const amt = Math.round(pot * 0.66);
+      const amt = Math.max(st.bb, Math.round((pot * 2) / 3)); // exact 2/3 pot, same as the 2/3 preset button
       if (amt >= stack * 0.6) return out('PUSH', 'PUSH ALL-IN', 'allin', 'push', `${pct(e)} equity — a 2/3-pot bet commits you anyway, so shove.`, details, { equity: e });
       return out('BET', `BET ${amt} (⅔ POT)`, 'raise', 'raise', `${pct(e)} equity vs ${vName} range — bet for value.`, details, { amount: amt, equity: e });
     }
     if (!multi && st.street !== 'river' && (e >= 0.5 + rp || (aggressor && st.street === 'flop' && e >= 0.35))) {
-      const amt = Math.round(pot * 0.33);
+      const amt = Math.max(st.bb, Math.round(pot / 3)); // exact 1/3 pot, same as the 1/3 preset button
       return out('BET', `BET ${amt} (⅓ POT)`, 'raise', 'raise', aggressor && e < 0.5 ? `Preflop aggressor heads-up — small c-bet with ${pct(e)} equity.` : `${pct(e)} equity — small bet for protection/thin value.`, details, { amount: amt, equity: e });
     }
     return out('CHECK', 'CHECK', 'check', 'check', `${pct(e)} equity vs ${vName} range — check and control the pot.`, details, { equity: e });

@@ -266,7 +266,8 @@
       else if (to >= legal.maxRaiseTo) { cat = 'allin'; to = 0; }
       else to = Math.max(legal.minRaiseTo, to);
     }
-    const label = { fold: 'FOLD', check: 'CHECK', call: 'CALL', raise: 'RAISE TO ' + to, allin: 'ALL-IN' }[cat];
+    // nobody has bet on this street yet -> it's a bet, not a raise (same wording as the engine)
+    const label = { fold: 'FOLD', check: 'CHECK', call: 'CALL', raise: (legal.currentBet === 0 ? 'BET ' : 'RAISE TO ') + to, allin: 'ALL-IN' }[cat];
     return { category: cat, raiseTo: to, label };
   }
 
