@@ -1,12 +1,47 @@
+// ============================================================================
+// FILE: js/app.js  (the controller: connects everything on the screen)
+//
+// WHAT THIS FILE IS FOR
+// This is the conductor. It doesn't do poker maths itself; it connects the
+// person at the keyboard with the other parts of the program:
+//
+//   you press a key
+//     -> the table rules apply it (table.js)
+//     -> the maths engine recommends a play (advisor.js)
+//     -> the AI coach is asked for a second opinion, if it's on (coach.js)
+//     -> everything on screen is redrawn
+//     -> the hand is recorded and saved (store.js)
+//
+// MAIN PARTS, IN ORDER IN THIS FILE
+//   * sessions and settings: who is playing, in which experiment condition;
+//   * hand and match lifecycle: opening, recording and closing each hand,
+//     and working out "followed the advice" or "deviated";
+//   * the AI coach: when to ask, showing the answer, tracking the cost;
+//   * drawing the Live screen: advice box, table, guide bar, hand log;
+//   * manual table: dealing, actions, undo, raise presets, winner and cards
+//     shown at showdown, card entry;
+//   * the Results tab: win rate with its confidence interval, comparisons;
+//   * Setup, End session, help, keyboard shortcuts, and start-up.
+//
+// WHY ONE FILE
+// The app has no build step, so it runs by simply opening index.html. Keeping
+// the screen logic in one plain file keeps that simple; the heavy logic lives
+// in the smaller, focused files it calls.
+// ============================================================================
+
 /* Spin Advisor UI controller (manual entry): fast input -> hand & match lifecycle -> advisor -> render. */
 (function () {
   'use strict';
   const SA = window.SA;
+  // Short helpers: $ finds one element on the page, $$ finds all matching elements.
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const esc = SA.Chart.esc;
+  // Clear any cached hand rankings so they're rebuilt from the data file just loaded.
   SA.resetCaches();
 
+  // All saved data (sessions, matches, hands, settings, opponent statistics),
+  // loaded once at start-up. Every change goes back to it and is saved with save().
   const db = SA.Store.load();
   const S = db.settings;
   const tracker = new SA.Tracker(db.tracker);
@@ -14,6 +49,9 @@
   const save = (now) => SA.Store.save(db, now);
   const uid = SA.Store.uid;
 
+  // Everything about the hand in progress that does NOT need saving: the current
+  // table snapshot, the latest recommendation, what's being typed, the coach's
+  // pending question. Kept apart from db so temporary state never pollutes the data.
   const live = {
     st: null, rec: null, recKey: '', lastLabel: '',
     hand: null, match: null, lastLogged: null, logDismissed: false,
@@ -23,8 +61,13 @@
     winnerPrompt: false,  // "who won the pot?" open
     coach: { key: '', status: 'idle', result: null, norm: null, error: '', started: 0, ctrl: null, timer: null },
   };
+  // Coach settings, with defaults for anyone who never opened them. The "v"
+  // number lets older saved settings be upgraded once when the app changes.
   S.coach = Object.assign({ model: 'claude-opus-5-5', effort: 'auto', fast: true, skipObvious: true, auto: true, v: 3 }, S.coach || {});
   if (!(S.coach.v >= 2)) Object.assign(S.coach, { effort: 'auto', fast: true, skipObvious: true, v: 2 }); // live-play defaults
+  // Upgrade for older data: the coach became its own experiment condition.
+  // Sessions where it answered at least one decision are relabelled as coach
+  // sessions, so earlier results stay comparable.
   if (S.coach.v < 3) {
     // v3: the coach is its own experiment condition ('coach'). Sessions where it answered at least one decision get that label.
     const coached = new Set(db.hands.filter((h) => (h.decisions || []).some((d) => d.coach)).map((h) => h.sessionId));
@@ -34,10 +77,13 @@
     delete S.coach.enabled;
     S.coach.v = 3;
   }
+  // The three experiment conditions: assisted (engine advice shown), coach
+  // (engine and coach shown) and control (advice hidden but still recorded).
   const COND_LABEL = { assisted: 'assisted (engine)', coach: 'assisted + AI coach', control: 'control' };
   const condLabel = (c) => COND_LABEL[c] || c || '';
 
   /* ---------------- sessions & settings ---------------- */
+  // The session being played. One is created automatically if none exists.
   function currentSession() {
     let s = db.sessions.find((x) => x.id === db.currentSessionId);
     if (!s) s = newSession('', 'assisted', '');
@@ -51,15 +97,20 @@
     save();
     return s;
   }
+  // Chips or prize money? In "auto", prize money (ICM) is used once the prize
+  // multiplier reaches the threshold set in Setup, because only big prizes pay
+  // 2nd and 3rd place.
   function effMode() {
     if (S.mode === 'auto') return (Number(S.multiplier) || 2) >= (Number(S.icmFromMultiplier) || 10) ? 'icm' : 'chip';
     return S.mode;
   }
+  // Prize split typed in Setup (e.g. "80,10,10"), turned into fractions that add up to 1.
   function payouts() {
     const p = String(S.payouts).split(/[,/ ]+/).map(Number).filter((x) => x >= 0);
     const tot = p.reduce((a, b) => a + b, 0) || 1;
     return p.map((x) => x / tot);
   }
+  // The blind levels typed in Setup ("10/20, 15/30, ..."), as pairs of numbers.
   function levels() {
     return String(S.blindLevels).split(',').map((x) => x.trim().split('/').map(Number)).filter((x) => x.length === 2 && x[0] > 0 && x[1] > 0);
   }
@@ -71,6 +122,9 @@
 
 
   /* ---------------- ingest (manual table snapshots) ---------------- */
+  // Called after every change to the table: clean the snapshot, record the hand,
+  // refresh the recommendation, maybe ask the coach, and redraw the screen.
+  // Everything flows through here, so the screen always matches the table.
   function ingest(raw) {
     const st = SA.normalizeState(raw);
     if (!st) return;
@@ -85,6 +139,7 @@
   /* ---------------- hand & match lifecycle ---------------- */
   const startChips = (st) => st.seats.map((s) => (s.out ? 0 : s.stack + s.committed));
 
+  // A match is one Spin & Go, from equal stacks until one player has all the chips.
   function startMatch(st) {
     if (live.match && !live.match.endedAt) live.match.endedAt = new Date().toISOString();
     const m = {
@@ -97,6 +152,8 @@
     live.match = m;
     return m;
   }
+  // Starts recording a new hand: who sat where, the stacks at the start, the
+  // position of the hero. A new match is started first if needed.
   function openHand(st, key) {
     const needNew = !live.match || live.match.endedAt || (st.matchId != null && live.match.extId !== st.matchId) || live.match.sessionId !== currentSession().id;
     if (needNew) startMatch(st);
@@ -113,16 +170,24 @@
     };
   }
   function heroCat(a) { return a === 'bet' ? 'raise' : a; }
+  // Did the hero do what the engine said? Compared by type of action (fold,
+  // check, call, raise, all-in), not exact size. A call that puts the hero all-in
+  // counts as matching "all-in" too, since it's the same thing in practice.
   function matches(d, c) {
     if (d.recCategory === c) return true;
     if ((d.recCategory === 'call' && c === 'allin') || (d.recCategory === 'allin' && c === 'call')) return d.toCall >= d.stack;
     return false;
   }
+  // A hand counts as "followed" only if EVERY hero decision in it matched the
+  // advice. One deviation makes the whole hand "deviated".
   function computeFollowed(h) {
     const ds = h.decisions.filter((d) => d.heroAction);
     if (!ds.length) return null;
     return ds.every((d) => d.followed);
   }
+  // Keeps the record of the current hand up to date: cards, board, pot, actions,
+  // and links each hero action to the recommendation that was on screen just
+  // before it. That link is what makes "followed vs deviated" automatic.
   function lifecycle(st, key) {
     if (!live.hand || live.hand.key !== key) {
       if (live.hand && !live.hand.final) finalizeHand(live.hand, startChips(st), null);
@@ -144,6 +209,9 @@
     h.seen = st.actions.length;
     if (st.handOver) finalizeHand(h, st.seats.map((s) => (s.out ? 0 : s.stack)), st.result);
   }
+  // Closes a finished hand: final stacks, winners, whether the advice was
+  // followed, and updates the opponent statistics. Then checks whether the match
+  // is over and sets the hero's finishing place.
   function finalizeHand(h, finalChips, result) {
     h.final = true;
     h.stacksEnd = {};
@@ -156,6 +224,8 @@
     h.followed = computeFollowed(h);
     tracker.processHand({ seats: h.seatsStart, buttonSeat: h.buttonSeat, sb: h.sb, bb: h.bb, actions: h.actions });
     delete h.seen;
+    // Once the hero has busted, the remaining hands still teach us about the
+    // opponents, but they aren't hero decisions, so they aren't added to the results.
     const spectator = h.heroStart <= 0; // hero already busted: learn opponent stats, but don't log the hand
     if (!spectator) {
       db.hands.push(h);
@@ -178,6 +248,7 @@
     renderLogBar();
     if (!$('#tab-results').hidden) renderResults();
   }
+  // Uses an explicit match result when one is given, instead of working it out from the stacks.
   function applyMatchResult(st) {
     const m = live.match, r = st.matchResult;
     const nm = (i) => (typeof i === 'number' ? (st.seats[i] || {}).name : i);
@@ -195,6 +266,11 @@
   }
 
   /* ---------------- advisor ---------------- */
+  // Asks the maths engine for a recommendation, but only when something relevant
+  // changed. The "key" summarises the spot; if it's the same as last time, the
+  // previous answer is reused, so the engine never runs twice for the same spot.
+  // The recommendation is also stored as a "decision" of the hand, even in
+  // control sessions, so assisted and unassisted play can be compared.
   function updateRec(force) {
     const st = live.st;
     if (!st) return;
@@ -226,6 +302,7 @@
   }
 
   /* ---------------- render: live ---------------- */
+  // Draws one playing card with its colour and suit symbol.
   function cardHTML(c, cls) {
     if (c == null || c < 0) return `<span class="pc empty ${cls || ''}">?</span>`;
     const s = SA.SUITS[c & 3];
@@ -233,8 +310,11 @@
     return `<span class="pc ${col} ${cls || ''}">${SA.RANKS[c >> 2].replace('T', '10')}${SA.SUIT_SYM[s]}</span>`;
   }
   /* ---------------- AI coach (Claude second opinion) ---------------- */
+  // The coach only runs in "assisted + AI coach" sessions. Making it a property
+  // of the session (not a loose switch) keeps the experiment's conditions clean.
   const coachOn = () => currentSession().condition === 'coach';
   /* add one answered (or billed-but-failed) question to the session's running cost */
+  // Adds one question's estimated cost and token counts to the session's running total.
   function addCoachCost(cost, usage) {
     const s = currentSession();
     const c = s.coachCost || (s.coachCost = { n: 0, usd: 0, input: 0, output: 0 });
@@ -242,14 +322,19 @@
     if (usage) { c.input += (usage.input || 0) + (usage.cacheWrite || 0) + (usage.cacheRead || 0); c.output += usage.output || 0; }
   }
   const usd = (x) => (x >= 1 ? '$' + x.toFixed(2) : x >= 0.1 ? '$' + x.toFixed(2) : '$' + x.toFixed(3));
+  // Identifies the exact moment in the hand (hand, street, number of actions).
+  // If it changes while the coach is thinking, its answer is about a spot that
+  // has passed and is thrown away.
   function coachSpotKey() {
     const st = live.st, h = live.hand;
     return st && h ? [h.id, st.street, st.board.length, st.actions.length].join('|') : '';
   }
+  // True when it's the hero's turn and the engine has a recommendation: the only time the coach is asked.
   function heroDecisionNow() {
     const t = live.manual && live.manual.table;
     return !!(t && !t.handOver && t.toAct === 0 && live.rec && live.rec.category && live.hand && !live.hand.final);
   }
+  // Rates the spot (obvious, simple, hard) and picks how hard the coach should think.
   function coachPlan() {
     const st = live.st, t = live.manual.table, rec = live.rec;
     const heroPct = st.heroCards.length === 2 ? SA.classPercentile(SA.classId(st.heroCards[0], st.heroCards[1])) : 1;
@@ -258,6 +343,10 @@
     return plan;
   }
   /* called after every state change: ask automatically, or drop advice for a spot that has passed */
+  // Called after every change. If the hero acted before the coach answered, the
+  // pending question is cancelled (no point paying for stale advice). If it's a
+  // new hero decision, the question is sent after a tiny delay (0.12 s), and
+  // obvious spots are skipped to save time and money.
   function coachTick() {
     const c = live.coach;
     if (!coachOn()) { if (c.status !== 'idle') coachReset(); return; }
@@ -274,12 +363,17 @@
     if (S.coach.auto && !(S.coach.skipObvious && plan.tier === 'obvious')) { clearTimeout(c.timer); c.timer = setTimeout(() => { if (coachSpotKey() === key && heroDecisionNow()) askCoach(); }, 120); }
     else { if (c.ctrl) c.ctrl.abort(); Object.assign(c, { key, status: S.coach.auto ? 'skipped' : 'ready', plan, result: null, norm: null, error: '', ctrl: null }); }
   }
+  // Cancels any pending question and clears the coach panel.
   function coachReset() {
     const c = live.coach;
     if (c.ctrl) c.ctrl.abort();
     clearTimeout(c.timer); clearInterval(c.tick);
     Object.assign(c, { key: '', status: 'idle', result: null, norm: null, error: '', ctrl: null });
   }
+  // Sends one question to the coach and shows the answer. Steps: check the
+  // session and the key, build the anonymised question, send it, force the
+  // answer onto a legal move, compare it with the engine, store it with the
+  // recorded decision, and count its cost. While waiting, the panel shows a timer.
   async function askCoach() {
     const c = live.coach;
     if (!coachOn()) { toast(currentSession().condition === 'control' ? 'The AI coach is off in control sessions' : 'The coach runs in "assisted + AI coach" sessions — click AI coach in the header'); return; }
@@ -315,6 +409,7 @@
       if (c.key !== key) return; // the hand moved on while we waited
       Object.assign(c, { status: 'done', result: res, norm, ctrl: null });
     } catch (e) {
+      // A refused or cut-off answer is still billed, so its cost still goes on the meter.
       if (e && e.cost != null) { addCoachCost(e.cost, e.usage); save(); } // refused / cut off: still billed
       if (ctrl.signal.aborted) return;
       console.warn('coach', e);
@@ -323,6 +418,7 @@
     }
     renderCoach(); renderGuide(); renderInput();
   }
+  // Plays the coach's suggestion (Shift+Enter), only if it's about the current spot.
   function followCoach() {
     const c = live.coach, t = live.manual && live.manual.table;
     if (!coachOn() || c.status !== 'done' || c.key !== coachSpotKey() || !t || t.toAct !== 0) { toast('No coach advice for this spot yet (press I to ask)'); return; }
@@ -336,6 +432,9 @@
     b.innerHTML = `AI coach <b>${c === 'coach' ? 'On' : c === 'control' ? 'Off (control)' : 'Off'}</b>`;
     b.title = c === 'coach' ? 'This session is "assisted + AI coach". Click to start an engine-only assisted session.' : 'Click to start an "assisted + AI coach" session (the coach is its own experiment condition).';
   }
+  // Draws the purple coach panel in its current state: waiting, thinking,
+  // error, skipped (obvious spot) or answered. All text from the answer is
+  // escaped (esc) so it's shown as plain text and can't change the page.
   function renderCoach() {
     renderCoachBtn();
     const card = $('#coachCard'), c = live.coach;
@@ -385,6 +484,9 @@
   }
   /* The coach is an experiment condition. Switching it on/off relabels an empty session,
    * or starts a new session when the current one already has hands, so no session mixes conditions. */
+  // Switching the coach on or off changes the session's condition. If the
+  // session already has hands, a new session is started instead, so no session
+  // ever mixes two conditions (that would spoil the comparison).
   function setCoachEnabled(on) {
     const s = currentSession();
     const want = on ? 'coach' : s.condition === 'coach' ? 'assisted' : s.condition;
@@ -397,6 +499,8 @@
     else coachReset();
     renderSetup(); renderLive(); coachTick(); renderCoach(); renderGuide();
   }
+  // Fills the coach settings in Setup. The saved key is never displayed in full:
+  // only its first and last characters, so it can't be read over your shoulder.
   function renderSetupCoach() {
     $('#coachOn').checked = coachOn();
     $('#coachAuto').checked = !!S.coach.auto;
@@ -410,6 +514,8 @@
     $('#coachKeyIn').placeholder = k ? 'saved: ' + k.slice(0, 10) + '…' + k.slice(-4) : 'sk-ant-…';
     $('#coachState').textContent = currentSession().condition === 'control' ? 'off in control sessions' : !coachOn() ? 'off (engine-only session)' : k ? 'on' : 'on — no key yet';
   }
+  // Checks a key by asking the API for the chosen model's details. That request
+  // is free and proves both that the key works and that it can use the model.
   async function testCoachKey() {
     const typed = $('#coachKeyIn').value.trim();
     if (typed) { SA.Coach.setKey(typed); $('#coachKeyIn').value = ''; renderSetupCoach(); }
@@ -428,6 +534,9 @@
     }
   }
 
+  // The big coloured advice box. In a control session the advice is replaced by
+  // "CONTROL SESSION": the recommendation still exists and is recorded, it's just
+  // hidden from the player.
   function renderBanner() {
     const b = $('#banner'), r = live.rec;
     const control = currentSession().condition === 'control';
@@ -450,6 +559,7 @@
     $('#whyBox').hidden = !details.length;
     dl.innerHTML = details.map((d) => `<dt>${esc(d.k)}</dt><dd>${esc(d.v)}</dd>`).join('');
   }
+  // The status line above the table: pot, blinds, street, effective stack.
   function renderStatus() {
     const st = live.st;
     $('#handTag').textContent = live.hand ? `match ${matchNo(live.hand.matchId)} · hand ${live.hand.handNo}` : '';
@@ -461,6 +571,7 @@
     $('#streetView').textContent = t && t.needsShowdown ? 'showdown' : st.handOver ? 'hand over' : st.street;
     $('#effView').textContent = live.rec && live.rec.effBB ? live.rec.effBB.toFixed(1) + ' BB' : '–';
   }
+  // One card slot on the table (your two cards or a board card). The next slot to fill is highlighted.
   function slotHTML(arr, i, tgt, enabled) {
     const m = manualState();
     const c = arr[i];
@@ -468,6 +579,7 @@
     const next = !live.cursor && enabled && c == null && (tgt === 'hero' ? m.heroCards.length === i : m.heroCards.length === 2 && m.board.length === i);
     return `<button class="slot ${c == null ? 'empty' : ''} ${isCur || next ? 'cur' : ''} ${enabled ? '' : 'off'}" data-slot="${tgt}:${i}" ${enabled ? '' : 'disabled'} title="${c == null ? (enabled ? 'next card goes here' : '') : 'click to replace'}">${c == null ? '' : cardHTML(c)}</button>`;
   }
+  // A player's last action in a few words, shown under their name.
   function shortAct(a, st) {
     if (!a) return '';
     if (a.action === 'raise') return 'raised to ' + a.to;
@@ -476,6 +588,8 @@
     return a.action === 'fold' ? 'folded' : a.action === 'check' ? 'checked' : a.action;
   }
   /* visual table: hero bottom, villains on top, board and pot in the middle */
+  // The table picture: hero at the bottom, opponents on top, board and pot in the
+  // middle. The player whose turn it is gets the yellow outline.
   function renderTable() {
     const st = live.st, m = manualState(), t = m.table;
     const nm = names();
@@ -509,6 +623,9 @@
   }
 
   /* step-by-step log of the current hand, with the AI check on hero decisions */
+  // "This hand, step by step": every action in plain words, grouped by street,
+  // with a check or a cross on each hero action showing whether it followed the
+  // advice. Useful for spotting a missed or mistyped action.
   function renderHandLog() {
     const st = live.st, host = $('#handLog');
     if (!st) { host.innerHTML = '<div class="empty">No hand yet — press N to deal.</div>'; return; }
@@ -548,7 +665,11 @@
   }
 
   /* the "do this now" guide */
+  // The stages shown in the guide bar.
   const STEPS = ['Deal', 'Hole cards', 'Preflop', 'Flop', 'Turn', 'River', 'Result'];
+  // Works out the one sentence for the guide bar: exactly what to do now and
+  // which keys to press. Typing fast under time pressure is the hardest part of
+  // using the app, so the next step is always spelled out.
   function guideState() {
     const m = manualState(), t = m.table;
     const K = (x) => `<kbd>${x}</kbd>`;
@@ -587,6 +708,8 @@
     $('#guideNow').innerHTML = g.now;
     $('#guideSub').innerHTML = g.sub || '';
   }
+  // The "Clear edge" / "Close spot" badge. Close means the options are within
+  // 0.3 BB (or 0.2% of the prize pool), so either play is reasonable.
   function renderBannerExtras() {
     const r = live.rec, meta = $('#banner .b-meta');
     if (!r || !r.category || r.ev == null || r.ev === 0 || currentSession().condition === 'control') return;
@@ -602,6 +725,9 @@
     const ms = db.matches.filter((m) => m.sessionId === currentSession().id);
     return ms.findIndex((m) => m.id === id) + 1 || '?';
   }
+  // The "Hand logged" bar after each hand: chip result, followed or deviated,
+  // and the pot winner. Both can be corrected with one tap, because automatic
+  // detection can be wrong when an action was mistyped.
   function renderLogBar() {
     const h = live.lastLogged, bar = $('#logBar');
     if (!h || live.logDismissed) { bar.classList.add('hidden'); return; }
@@ -622,6 +748,8 @@
   }
 
   /* ---------------- manual table ---------------- */
+  // The state of the table you are typing into: stacks, button, blind level,
+  // the actions of this hand and the cards. Created on first use.
   function manualState() {
     if (!live.manual) {
       live.manual = {
@@ -631,6 +759,8 @@
     }
     return live.manual;
   }
+  // Builds a fresh table from the start of the current hand. Undo works by
+  // rebuilding the table and replaying every action except the last one.
   function buildTable(m) {
     const lv = levels()[m.levelIdx] || [10, 20];
     const t = new SA.Table({ players: names().map((n, i) => ({ name: n, stack: m.handStart.stacks[i] })), button: m.handStart.button, sb: lv[0], bb: lv[1] });
@@ -641,6 +771,7 @@
     for (let k = 1; k <= stacks.length; k++) { const j = (from + k) % stacks.length; if (stacks[j] > 0) return j; }
     return from;
   }
+  // Resets everyone to the starting stack for a new match. Opponent statistics are kept.
   function newMatch(silent) {
     const m = manualState();
     m.stacks = [1, 2, 3].map(() => Number(S.startStack) || 500);
@@ -657,6 +788,8 @@
     $('#raiseTo').value = '';
   }
   /* deal the next hand: rotate the button, carry stacks, advance the level, clear cards (opponent stats persist) */
+  // Deals the next hand: move the button to the next player with chips, carry
+  // the stacks over, raise the blinds every "hands per level", clear the cards.
   function dealNext() {
     const m = manualState();
     if (m.stacks.filter((x) => x > 0).length < 2) newMatch(true);
@@ -671,6 +804,8 @@
     resetEntry();
     publish();
   }
+  // Takes a snapshot of the table and sends it through ingest(), which updates
+  // everything else. Every action ends here.
   function publish() {
     const m = manualState(), t = m.table;
     if (!t) { renderLive(); return; }
@@ -684,6 +819,7 @@
     }
     ingest(snap);
   }
+  // How many board cards this street needs (0 before the flop, then 3, 4, 5).
   function boardNeed(t) {
     if (!t) return 0;
     if (t.needsShowdown || t.handOver) return 5;
@@ -691,6 +827,8 @@
   }
 
   /* ---------------- actions ---------------- */
+  // Applies an action (fold, call, raise...) for whichever seat's turn it is,
+  // hero or opponent. The buttons always act for the seat with the yellow outline.
   function act(type, to) {
     const m = manualState(), t = m.table;
     if (!t) { toast('Press N to deal a hand'); return; }
@@ -701,6 +839,8 @@
     live.winnerPrompt = !!t.needsShowdown;
     publish();
   }
+  // Removes the last action by rebuilding the hand without it. Recorded hero
+  // decisions after that point are cleared too, so "followed" stays correct.
   function undo() {
     const m = manualState(), t = m.table;
     if (!t || !m.actions.length) return;
@@ -718,6 +858,9 @@
     live.recKey = '';
     publish();
   }
+  // The raise-size buttons. They adapt to the spot: multiples of the big blind
+  // before the flop, fractions of the pot after it. Each is rounded, never below
+  // the legal minimum, and shown as "all-in" if it would use the whole stack.
   function presets() {
     const t = live.manual && live.manual.table;
     const L = t && !t.handOver && t.legal();
@@ -742,6 +885,7 @@
     const p = presets()[i];
     if (p) act(p.allin ? 'allin' : 'raise', p.to);
   }
+  // Plays exactly what the engine recommends (Enter), including its raise size. Disabled in control sessions.
   function followAI() {
     const t = live.manual && live.manual.table, r = live.rec;
     if (currentSession().condition === 'control') { toast('Advice is hidden in control sessions'); return; }
@@ -750,6 +894,7 @@
     if (r.category === 'raise') act('raise', r.amount || (presets()[0] || {}).to);
     else act(map[r.category]);
   }
+  // N key: deal the next hand, or first ask who won if the pot isn't settled yet.
   function nextHand() {
     const m = manualState(), t = m.table;
     if (!t || (t.handOver && !t.needsShowdown)) { dealNext(); return; }
@@ -757,6 +902,10 @@
     renderEntry();
   }
   /* award the pot (showdown or hand abandoned mid-way) and deal the next hand */
+  // Settles the pot and deals the next hand. If opponents' shown cards were
+  // typed, they are saved with the hand (they teach the coach). With real hand
+  // scores the side pots are settled exactly; with a picked seat, that seat wins
+  // every pot it was part of.
   function awardAndNext(seats, scores) {
     const m = manualState(), t = m.table;
     if (!t || (!scores && !seats.length)) return;
@@ -776,7 +925,9 @@
   }
 
   /* ---------------- cards shown at showdown (optional) ---------------- */
+  // Accept suit symbols too, so "A♥K♦" works as well as "AhKd".
   const SUIT_CHARS = { '♠': 's', '♥': 'h', '♦': 'd', '♣': 'c' };
+  // Reads the cards typed in a "cards shown" box. junk = leftover characters that aren't cards.
   function parseShown(txt) {
     const s = String(txt || '').replace(/[♠♥♦♣]/g, (c) => SUIT_CHARS[c]).replace(/10/g, 'T');
     const re = /([2-9tjqka])\s*([shdc])/gi;
@@ -786,6 +937,9 @@
     return { cards, junk: s.replace(re, '').replace(/[\s,;/-]+/g, '').length > 0 };
   }
   /* read the "cards shown" boxes; when every live hand and the full board are known, the cards decide the pot */
+  // Checks every "cards shown" box: two valid cards, not already used on the
+  // table. When every remaining player's cards and the full board are known,
+  // the real hand scores are computed, so the cards can decide the winner.
   function shownState() {
     const m = manualState(), t = m.table;
     const alive = t ? t.seats.map((_, j) => j).filter((j) => t.inHand(j)) : [];
@@ -807,6 +961,7 @@
     }
     return { alive, cards, errs, scores };
   }
+  // Shows who the typed cards make the winner, with a button to settle the pot by them.
   function renderVerdict() {
     const el = $('#wpVerdict'), t = live.manual && live.manual.table;
     if (!el || !t) return;
@@ -833,6 +988,10 @@
     const m = manualState();
     return m.heroCards.includes(c) || m.board.includes(c);
   }
+  // Puts a typed or clicked card in the next free slot: hero cards first, then
+  // the board. Clicking a card that's already used takes it back out. Board cards
+  // are refused until the betting round before them is finished, so a decision
+  // can never "see" a card that wasn't dealt yet.
   function placeCard(c) {
     const m = manualState(), t = m.table;
     if (!t) { toast('Press N to deal a hand first'); return; }
@@ -858,6 +1017,7 @@
     if (m.board.length) m.board.pop(); else if (m.heroCards.length) m.heroCards.pop(); else return;
     publish();
   }
+  // Clicking a filled slot empties it, and the next card typed goes back into that slot.
   function slotClick(tgt, i) {
     const m = manualState();
     const arr = tgt === 'hero' ? m.heroCards : m.board;
@@ -866,7 +1026,11 @@
   }
 
   /* ---------------- render: input panel ---------------- */
+  // Card grid rows, in the order spades, hearts, diamonds, clubs.
   const SUIT_ROWS = [3, 2, 1, 0]; // s h d c
+  // The input side: the card grid, who the action buttons act for, the call
+  // button's amount, Follow AI, the raise presets, Undo, Next hand, and the
+  // "who won?" box.
   function renderInput() {
     const m = manualState(), t = m.table;
     let h = '';
@@ -911,6 +1075,8 @@
     if (!wp.classList.contains('hidden')) {
       const alive = t.seats.map((_, j) => j).filter((j) => t.inHand(j));
       const sig = m.matchId + '#' + m.handNo + ':' + alive.join(',');
+      // The "who won?" box is rebuilt only for a new hand, so cards you are typing
+      // into it aren't wiped by the next redraw.
       if (wp.dataset.sig !== sig) { // rebuild only for a new hand, so typed cards survive re-renders
         wp.dataset.sig = sig;
         const opps = alive.filter((j) => j !== 0);
@@ -923,6 +1089,7 @@
     }
   }
   function renderEntry() { renderTable(); renderInput(); renderGuide(); renderHandLog(); }
+  // The Table setup panel: correct a stack, choose the next button, or pin a blind level.
   function renderTableSetup() {
     const m = manualState(), t = m.table;
     const nm = names();
@@ -935,6 +1102,8 @@
   }
 
   /* ---------------- results ---------------- */
+  // Which data the Results tab shows: this session, all sessions, or one
+  // condition. Matches abandoned before any hand was recorded are left out.
   function scope() {
     const v = $('#scopeSel').value;
     let sessions;
@@ -947,6 +1116,9 @@
     // matches abandoned before any hand was logged are left out
     return { hands, matches: db.matches.filter((m) => ids.has(m.sessionId) && (withHands.has(m.id) || m.resultFromGame)) };
   }
+  // The 95% confidence interval for a win rate (Wilson method): the range the
+  // true win rate very likely lies in. With few matches it's wide, which is how
+  // the app avoids calling a lucky streak "significant".
   function wilson(k, n) {
     if (!n) return [0, 0];
     const z = 1.96, p = k / n, d = 1 + (z * z) / n;
@@ -955,6 +1127,7 @@
   }
   const P = (x) => (x * 100).toFixed(1) + '%';
   const sgn = (x) => (x > 0 ? '+' : '') + x;
+  // Basic numbers for a group of hands: pots won, chips won, and the average in big blinds per hand.
   function groupStats(hs) {
     const n = hs.length;
     const won = hs.filter((h) => h.heroWon).length;
@@ -962,6 +1135,9 @@
     const bbs = hs.reduce((a, h) => a + (h.bb ? h.delta / h.bb : 0), 0);
     return { n, won, winPct: n ? won / n : 0, tot, avg: n ? tot / n : 0, avgBB: n ? bbs / n : 0 };
   }
+  // The Results tab: the win rate against the 33.3% you'd get by chance (with
+  // its confidence interval), followed vs deviated, the coach's record and cost,
+  // the three conditions side by side, the chip chart and the hand and match lists.
   function renderResults() {
     const { hands, matches } = scope();
     const done = matches.filter((m) => m.heroPlace != null || m.winner);
@@ -990,6 +1166,8 @@
       + '</tbody></table>';
 
     // AI coach comparison (decisions where the coach answered)
+    // Coach comparison: on the decisions where the coach disagreed with the engine,
+    // did following the coach or the engine work out better (BB per hand)?
     const cds = hands.flatMap((h) => h.decisions.filter((d) => d.coach && d.heroAction).map((d) => ({ h, d })));
     const sessIds = new Set(hands.map((h) => h.sessionId));
     if ($('#scopeSel').value === 'session') sessIds.add(currentSession().id);
@@ -1007,6 +1185,7 @@
         + (dis.length ? ` · BB/hand when following the coach ${gC.n ? gC.avgBB.toFixed(2) : '–'} (${gC.n} hands) vs the engine ${gE.n ? gE.avgBB.toFixed(2) : '–'} (${gE.n} hands)` : '') + costTxt;
     }
 
+    // One row per experiment condition, so the three can be compared side by side.
     const condRows = ['assisted', 'coach', 'control'].map((c) => {
       const ids = new Set(db.sessions.filter((s) => s.condition === c).map((s) => s.id));
       const ms = db.matches.filter((m) => ids.has(m.sessionId) && (m.heroPlace != null || m.winner));
@@ -1052,6 +1231,7 @@
       }).join('') + '</tbody></table>' : '<div class="empty">No matches yet.</div>';
   }
   let chartAsTable = false;
+  // Prepares the chip chart for one match: one line per player, plus the blind-level bands.
   function chartData() {
     const mid = $('#matchSel').value;
     const m = db.matches.find((x) => x.id === mid);
@@ -1084,12 +1264,14 @@
   }
 
   /* ---------------- setup ---------------- */
+  // The chips / prize-money switch in the header, and which one is in effect.
   function renderMode() {
     $$('#modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === S.mode));
     $('#multIn').value = S.multiplier;
     const m = effMode();
     $('#modeEff').textContent = m === 'icm' ? '→ ICM ' + payouts().map((p) => Math.round(p * 100)).join('/') : '→ chip EV (winner-take-all)';
   }
+  // Fills the Setup tab from the saved settings, including the opponent statistics table.
   function renderSetup() {
     const s = currentSession();
     $('#subjIn').value = s.subject; $('#condSel').value = s.condition; $('#notesIn').value = s.notes || '';
@@ -1105,11 +1287,17 @@
       + '</tbody></table><p class="muted" style="font-size:12px">×Nash &gt; 1 means the player shoves / calls shoves wider than the equilibrium; the advisor widens their modeled ranges accordingly.</p>' : '<div class="empty">No opponent history yet.</div>';
   }
 
+  // Redraws every part of the Live tab.
   function renderLive() { renderBanner(); renderBannerExtras(); renderSessBadge(); renderStatus(); renderEntry(); renderCoach(); renderLogBar(); renderTableSetup(); }
 
+  // Date and time for export file names, e.g. 2026-12-20-14-05.
   const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 
   /* ---------------- end of session: export, forget the key, fresh session ---------------- */
+  // END SESSION, the safe wrap-up in one click: download all data, remove the
+  // API key from the browser, drop an unfinished hand, start a fresh session,
+  // and show what's left to do in the Claude Console (delete the key, check cost).
+  // Done in one step so nothing is forgotten after a session.
   function endSession() {
     const s = currentSession(), m = live.manual, t = m && m.table;
     const mid = !!(t && !(t.handOver && !t.needsShowdown) && (m.actions.length || m.heroCards.length));
@@ -1143,12 +1331,14 @@
   }
 
   /* ---------------- help, text size, full screen ---------------- */
+  // Opens or closes the help card. It opens by itself the very first time.
   function toggleHelp(show) {
     const mdl = $('#helpModal');
     const open = show == null ? mdl.classList.contains('hidden') : show;
     mdl.classList.toggle('hidden', !open);
     if (!open && !S.seenIntro) { S.seenIntro = true; save(); }
   }
+  // Text size (A- / A+). Slightly larger by default on very wide screens, for a second monitor.
   function applyZoom() {
     const z = Number(S.uiScale) || (window.innerWidth >= 1700 ? 1.15 : 1);
     document.body.style.zoom = z;
@@ -1161,6 +1351,7 @@
     if (!$('#tab-results').hidden) renderChart();
   }
   let toastT = null;
+  // A short message that appears for about two seconds and disappears.
   function toast(msg) {
     let t = $('.toast');
     if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
@@ -1169,8 +1360,14 @@
   }
 
   /* ---------------- keyboard ---------------- */
+  // Keyboard map for card ranks (T or 0 for ten) and suits (C D H S).
   const RANK_KEYS = { 2: 0, 3: 1, 4: 2, 5: 3, 6: 4, 7: 5, 8: 6, 9: 7, t: 8, 0: 8, j: 9, q: 10, k: 11, a: 12 };
   const SUIT_KEYS = { c: 0, d: 1, h: 2, s: 3 };
+  // KEYBOARD SHORTCUTS. Speed matters at the table, so everything has a key.
+  // Order of checks: typing in a text box, open windows (End session, help),
+  // the "who won?" box, a rank waiting for its suit, then the action keys
+  // (F fold, C call, P all-in, R raise, Enter follow the engine, Shift+Enter
+  // follow the coach, I ask the coach, Z undo, N next hand).
   function onKey(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if ($('#tab-live').hidden && $('#helpModal').classList.contains('hidden') && $('#endModal').classList.contains('hidden')) return;
@@ -1226,7 +1423,9 @@
   }
 
   /* ---------------- events ---------------- */
+  // Saves a setting and refreshes the advice, since most settings change the maths.
   function setSetting(k, v) { S[k] = v; save(); renderMode(); updateRec(true); renderLive(); }
+  // Connects every button, box and key on the page to what it does. Run once at start-up.
   function bind() {
     $$('nav.tabs button').forEach((b) => b.addEventListener('click', () => {
       $$('nav.tabs button').forEach((x) => x.classList.toggle('active', x === b));
@@ -1248,6 +1447,8 @@
     });
     document.addEventListener('keydown', onKey);
     // buttons shouldn't keep focus, so Enter/Space stay global shortcuts
+    // After a click, buttons let go of the keyboard focus, so Enter and Space keep
+    // working as shortcuts instead of pressing the last clicked button again.
     document.addEventListener('mouseup', (e) => { const b = e.target.closest('button'); if (b) b.blur(); });
 
     // log bar
@@ -1351,14 +1552,17 @@
     $('#condSel').addEventListener('change', () => { coachReset(); coachTick(); renderCoach(); renderGuide(); });
     $('#coachCard').addEventListener('click', (e) => { const b = e.target.closest('[data-co]'); if (!b) return; if (b.dataset.co === 'ask') { live.coach.key = ''; askCoach(); } else if (b.dataset.co === 'follow') followCoach(); });
     $('#resetStats').addEventListener('click', () => { tracker.reset(); db.tracker = tracker.players; save(); renderSetup(); updateRec(true); renderLive(); toast('Opponent stats cleared'); });
+    // Delete all data: asks first, also removes the API key, then reloads the page.
     $('#wipeBtn').addEventListener('click', () => {
       if (!confirm('Delete ALL sessions, matches, hands and opponent stats from this browser? Export first if you need them.')) return;
       localStorage.removeItem(SA.Store.KEY); SA.Coach.setKey(''); location.reload();
     });
     window.addEventListener('resize', () => { if (!$('#tab-results').hidden && !chartAsTable) renderChart(); });
+    // Save immediately when the page is closed, so nothing waiting to be saved is lost.
     window.addEventListener('beforeunload', () => save(true));
   }
 
+  // START-UP: make sure a session exists, apply the text size, connect the controls and draw the screen.
   /* ---------------- boot ---------------- */
   currentSession();
   applyZoom();
@@ -1366,6 +1570,8 @@
   renderMode();
   renderLive();
   if (!S.seenIntro) toggleHelp(true);
+  // In a coach session, load the SDK and open the connection now, so the first question is faster.
   if (coachOn()) { SA.Coach.preconnect(); SA.Coach.loadSDK().catch(() => {}); } // warm up before the first question
+  // A few internals exposed for the automated browser tests.
   window.SpinAdvisorApp = { db, live, tracker, act, dealNext, nextHand, placeCard, followAI, awardAndNext }; // console / test hooks
 })();

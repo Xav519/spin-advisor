@@ -1,4 +1,27 @@
 <!DOCTYPE html>
+<!-- ======================================================================== -->
+<!--
+  FILE: index.html  (the page itself: open this file to run the app)
+
+  WHAT THIS FILE IS FOR
+  This is the skeleton of the app: every panel, button and box you see. It
+  holds the structure only. The look comes from css/app.css and all the
+  behaviour from the JavaScript files loaded at the bottom.
+
+  THE THREE TABS
+    * Live: the guide bar, the advice box, the table, card entry and actions.
+    * Results and Comparison: win rate, followed vs deviated, the three
+      experiment conditions, the chip chart, hand and match lists, exports.
+    * Setup: the experiment session, table defaults, the maths settings,
+      the AI coach, opponent statistics and data.
+
+  WHY IT WORKS WITHOUT A SERVER
+  There's no build step and no outside code: every file is local, loaded with
+  plain script tags. You can double-click this file and it runs. Many parts
+  start empty and are filled in by js/app.js (the elements with an id).
+-->
+<!-- ======================================================================== -->
+
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -7,6 +30,7 @@
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<!-- Top bar: tabs, session badge, chips or prize-money switch, AI coach switch, text size, End session, Help. -->
 <header class="top">
   <div class="brand">Spin Advisor <span class="ver">3-max research panel</span></div>
   <nav class="tabs" role="tablist">
@@ -16,6 +40,7 @@
   </nav>
   <div class="hdr-tools">
     <span class="sess" id="sessBadge" title="Current experiment session (change it in Setup)"></span>
+    <!-- Chips (winner-take-all) or prize money (ICM). Auto picks from the prize multiplier. -->
     <div class="seg" id="modeSeg" role="group" aria-label="Payout model">
       <button data-mode="auto" title="Chip EV below the ICM multiplier threshold, ICM at or above it">Auto</button>
       <button data-mode="chip" title="Winner-take-all: maximize chips">Chip EV</button>
@@ -35,13 +60,16 @@
 <main>
   <!-- ================= LIVE ================= -->
   <section id="tab-live" class="live">
+    <!-- Guide bar: always says what to do next. aria-live lets screen readers announce changes. -->
     <div id="guide" class="guide area-guide" aria-live="polite">
       <ol class="steps" id="steps"></ol>
       <div class="g-now" id="guideNow"></div>
       <div class="g-sub" id="guideSub"></div>
     </div>
 
+    <!-- Left column: the engine's advice, its numbers, the AI coach, the last hand, and this hand step by step. -->
     <div class="area-advice">
+      <!-- The big advice box. Its colour and text are set by js/app.js. -->
       <div id="banner" class="banner idle" aria-live="assertive">
         <div class="b-label">NO HAND</div>
         <div class="b-why">Press N to deal, then type the hole cards.</div>
@@ -49,8 +77,10 @@
       </div>
       <details class="why card" id="whyBox" open><summary>Why this play — the numbers</summary><dl class="kv" id="recDetails"></dl></details>
 
+      <!-- The purple AI coach panel. Only shown in "assisted + AI coach" sessions. -->
       <div class="card coach hidden" id="coachCard" aria-live="polite"></div>
 
+      <!-- Shown after each hand: followed or deviated, and the pot winner, both correctable with one tap. -->
       <div id="logBar" class="card logbar hidden">
         <div class="card-h"><span id="logTitle">Hand logged</span><button id="logDismiss" title="Dismiss">✕</button></div>
         <div class="row"><span class="muted">Hero</span>
@@ -67,6 +97,7 @@
       </div>
     </div>
 
+    <!-- Middle column: the table picture with seats, board and pot. -->
     <div class="area-table">
       <div class="statline tight">
         <span>Pot <b id="potView">–</b></span><span>Blinds <b id="blindsView">–</b></span><span>Street <b id="streetView">–</b></span><span>Effective <b id="effView">–</b></span>
@@ -84,6 +115,7 @@
       <p class="muted tiny">Click any card slot to replace that card. The yellow outline marks whose turn it is.</p>
     </div>
 
+    <!-- Right column: the card grid, the action buttons, raise sizes, Follow AI, Next hand, and the "who won?" box. -->
     <div class="area-input">
       <div class="card tightcard">
         <div class="card-h"><span>Cards — type rank then suit, or click</span><span class="pend" id="pendHint"></span></div>
@@ -108,9 +140,11 @@
           <button id="followBtn" class="follow" title="Play the recommended action (Enter)">Follow AI <kbd>↵</kbd></button>
           <button id="nextBtn" class="primary next" title="Next hand (N)">Next hand <kbd>N</kbd></button>
         </div>
+        <!-- The "who won the pot?" box, with optional fields for the cards opponents showed. -->
         <div id="winnerPrompt" class="winprompt hidden"></div>
       </div>
 
+      <!-- Fix a stack, choose the next button or pin a blind level. Changes apply from the next deal. -->
       <details class="card" id="tableSetup">
         <summary class="card-h" style="margin:0">Table setup — stacks, button, level</summary>
         <div id="stackRows" style="margin-top:8px"></div>
@@ -127,6 +161,7 @@
   <!-- ================= RESULTS ================= -->
   <section id="tab-results" hidden>
     <div class="row span-all" style="margin-bottom:10px">
+      <!-- Which sessions the numbers below are calculated from. -->
       <label class="muted">Scope <select id="scopeSel">
         <option value="session">Current session</option>
         <option value="all">All sessions</option>
@@ -141,6 +176,7 @@
       <div id="followTable"></div>
       <div id="coachStats" class="muted" style="font-size:12px;margin-top:8px"></div>
     </div>
+    <!-- The three experiment conditions side by side. -->
     <div class="card" id="condCard">
       <div class="card-h"><span>Conditions compared (all sessions)</span></div>
       <div id="condTable"></div>
@@ -178,6 +214,10 @@
       <div class="formgrid">
         <span>Test subject</span><input id="subjIn" type="text" placeholder="e.g. Player A">
         <span>Condition</span>
+        <!--
+          The experiment condition of this session. Control hides the advice from the
+          player but still records it, so play with and without help can be compared.
+        -->
         <select id="condSel">
           <option value="assisted">Assisted — engine advice shown</option>
           <option value="coach">Assisted + AI coach — engine advice and the Claude coach</option>
@@ -211,6 +251,10 @@
       </div>
     </div>
 
+    <!--
+      AI coach settings. The key field is a password field, so the key is never
+      shown on screen.
+    -->
     <div class="card" id="coachSetup">
       <div class="card-h"><span>AI coach (Claude)</span><span class="muted" id="coachState"></span></div>
       <p class="muted" style="font-size:12px;margin-top:0">A second opinion from Claude on each hero decision. It sees the hand, the engine's numbers and each opponent's behaviour profile, keeps the engine's play by default, and suggests an exploit when the opponents' tendencies justify one. It never replaces the engine's banner.</p>
@@ -241,12 +285,14 @@
   </section>
 </main>
 
+<!-- Window shown after End session: what was done, and what's left to do in the Claude Console. -->
 <div id="endModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="endTitle">
   <div class="modal-box" style="width:min(640px,100%)">
     <div class="card-h"><span id="endTitle">Session ended</span><button id="endClose" title="Close (Esc)">✕</button></div>
     <div id="endBody"></div>
   </div>
 </div>
+<!-- The help card: six steps, every keyboard shortcut, and what the colours mean. Opens on first use and with ?. -->
 <div id="helpModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
   <div class="modal-box">
     <div class="card-h"><span id="helpTitle">How to use Spin Advisor</span><button id="helpClose" title="Close (Esc)">✕</button></div>
@@ -292,6 +338,12 @@
   </div>
 </div>
 
+<!--
+  The program, loaded in order: each file builds on the ones before it.
+  cards, then the precomputed data, simulation, table rules, opponent model,
+  tracker, the decision engine, storage, chart, opponent profiles, the coach,
+  and finally app.js, which connects everything and starts the app.
+-->
 <script src="js/cards.js"></script>
 <script src="js/data.js"></script>
 <script src="js/equity.js"></script>

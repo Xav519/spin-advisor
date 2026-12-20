@@ -1,4 +1,33 @@
-/* Spin Advisor — opponent behaviour profiles.
+// ============================================================================
+// FILE: js/behavior.js  (opponent profiles for the AI coach)
+//
+// WHAT THIS FILE IS FOR
+// The AI coach's whole job is to read people, so it needs evidence. This file
+// goes through every recorded hand and builds a detailed profile of each
+// opponent:
+//   * before the flop: how often they play, raise, limp or go all-in when first
+//     in, and what they do against a raise (fold, call or re-raise);
+//   * after the flop: how often they bet again after raising ("continuation
+//     bet"), fold to a bet, how aggressive they are, their usual bet size, and
+//     how often they reach and win a showdown;
+//   * their last few hands, each told in one short line;
+//   * the cards they showed at showdown, and whether those hands were strong,
+//     medium or weak, split by whether they had been betting or just calling.
+//
+// WHY COUNTS COME WITH SAMPLE SIZES
+// "Folds to raises 80%" means little after 5 hands and a lot after 50. Every
+// percentage is sent with how many times the situation happened, so the coach
+// can judge how much to trust it.
+//
+// WHY IT'S SEPARATE FROM tracker.js
+// tracker.js feeds the maths engine with a few preflop numbers. This file feeds
+// only the coach. Keeping them apart means the coach never changes the
+// engine's numbers, so the two advisers can be compared fairly.
+//
+// Pure functions: no screen, no network. It only reads the hand log.
+// ============================================================================
+
+/* Spin Advisor: opponent behaviour profiles.
  * Builds per-player tendencies from the logged hand histories (db.hands):
  * preflop (limp, open-shove, 3-bet, fold to raise) and postflop (c-bet, fold to bet,
  * aggression, bet sizing, showdowns), plus short lines of their most recent hands.
@@ -6,8 +35,10 @@
 (function (g) {
   'use strict';
   const SA = g.SA || (g.SA = {});
+  // The betting rounds, in order.
   const STREETS = ['preflop', 'flop', 'turn', 'river'];
 
+  // Every counter kept for one player, all starting at zero.
   function blank() {
     return {
       hands: 0, vpip: 0, pfr: 0,
@@ -21,6 +52,10 @@
   }
 
   /* walk one logged hand and update every player's counters */
+  // Replays one recorded hand action by action, tracking the pot, the current bet
+  // and who raised, so each action can be put in context ("first in", "facing a
+  // raise", "facing a bet"...). Only the counters of the profiled player are
+  // kept; P returns null for everyone else.
   function scanHand(h, P) {
     const names = h.seatsStart.map((s) => s.name);
     const n = names.length;
@@ -41,6 +76,8 @@
           cbetChance = pfAggressor >= 0 && !folded[pfAggressor];
         }
       }
+      // "sink" is a throwaway counter set: other players' actions still update the
+      // hand's state (pot, bets), but their counts are discarded.
       const p = P(names[a.seat]) || sink; // other players: keep the hand state, discard their counts
       const before = curBet;
       if (a.action === 'post') { pot += a.amount || 0; curBet = Math.max(curBet, a.to || 0); continue; }
@@ -48,6 +85,7 @@
       if (street === 'preflop') {
         if (a.action === 'call' || a.action === 'raise' || a.action === 'allin') vp.add(a.seat);
         if (a.action === 'raise' || a.action === 'allin') { pr.add(a.seat); pfAggressor = a.seat; }
+        // Their first voluntary action before the flop, if nobody had raised yet: did they limp, raise or go all-in?
         if (firstVol[a.seat]) {
           firstVol[a.seat] = false;
           if (!raisedPre) {
@@ -57,6 +95,7 @@
             else if (a.action === 'allin') p.openShove++;
           }
         }
+        // Facing a raise before the flop: fold, call or re-raise?
         if (raisedPre && a.action !== 'check') {
           p.facedRaise++;
           if (a.action === 'fold') p.foldVsRaise++;
@@ -66,11 +105,14 @@
         if (a.action === 'raise' || a.action === 'allin') raisedPre = true;
       } else {
         const potBefore = pot;
+        // Continuation bet: the player who raised before the flop gets the first chance
+        // to bet on the flop. Did they take it?
         if (street === 'flop' && cbetChance && a.seat === pfAggressor && aggrThisStreet === 0) {
           p.cbetOpp++;
           if (a.action === 'raise' || a.action === 'allin') p.cbet++;
           cbetChance = false;
         } else if (street === 'flop' && aggrThisStreet > 0) cbetChance = false;
+        // Facing a bet after the flop: fold, call or raise?
         if (facing > 0 && a.action !== 'check') {
           p.facedBet++;
           if (a.action === 'fold') p.foldVsBet++;
@@ -78,6 +120,7 @@
           else p.raiseVsBet++;
         }
         if (a.action === 'raise' || a.action === 'allin') {
+          // The first bet of a street: also record its size as a share of the pot.
           if (aggrThisStreet === 0) { p.bets++; if (potBefore > 0) { p.betPctSum += ((a.amount || 0) / potBefore); p.betPctN++; } }
           else p.raises++;
         } else if (a.action === 'call') p.calls++;
@@ -87,6 +130,8 @@
       pot += a.amount || 0;
       curBet = Math.max(curBet, a.to || 0);
     }
+    // After the actions: if more than one player is left, there was a showdown.
+    // Record who saw the flop, who reached showdown and who won.
     const live = names.map((_, i) => i).filter((i) => !folded[i] && h.seatsStart[i].start > 0);
     const showdown = live.length > 1;
     names.forEach((nm, i) => {
@@ -103,6 +148,10 @@
   }
 
   /* compact one-line story of a hand from one player's point of view */
+  // Tells one hand from one player's point of view in a single short line, e.g.
+  //   BTN 25bb: P:raise 2.5bb, F:bet 50% pot [showed Ks Qs = pair] -> +2.0bb
+  // (position and stack, then each action by street, cards shown, result).
+  // Short lines give the coach a feel for recent play without sending a lot of text.
   function handLine(h, name) {
     const seat = h.seatsStart.findIndex((s) => s.name === name);
     if (seat < 0) return null;
@@ -136,6 +185,9 @@
   /* what a player's shown cards made on the final board.
    * strength: strong = two pair or better that beats the board alone, medium = a pair of their own,
    * weak = nothing better than the board (high card, or playing the board). Null when the cards are unknown. */
+  // Rates a shown hand against the final board. The key question is whether the
+  // hand is better than what's on the board for everyone: two pair made only from
+  // a pair on the board plus one of your own is really just one pair.
   function madeHand(h, name) {
     if (!h.shown || !h.shown[name] || !SA.parseCards) return null;
     const hole = SA.parseCards(String(h.shown[name]).split(/\s+/));
@@ -157,9 +209,13 @@
     return { label: label.toLowerCase(), strength };
   }
 
+  // A percentage rounded to a whole number, or nothing if the situation never happened.
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : null);
 
   /* profile of one player from a list of logged hands (oldest first) */
+  // The full profile of one player, ready to send to the coach. Every percentage
+  // sits next to how many times the situation happened, because a percentage
+  // without its sample size can mislead.
   function profile(hands, name, recent) {
     const p = blank();
     const P = (nm) => (nm === name ? p : null);
@@ -187,6 +243,9 @@
   }
 
   /* hands where the player's cards were seen at showdown: how strong they were when they bet vs when they only called */
+  // The most telling evidence: when a player showed their cards, were they strong
+  // when they bet, and weak when they only called? Bets backed by weak hands
+  // point to bluffing. Strong hands only when betting point to an honest player.
   function shownSummary(hands, name) {
     const seen = hands.filter((h) => h.shown && h.shown[name]);
     const agg = { strong: 0, medium: 0, weak: 0 }, pas = { strong: 0, medium: 0, weak: 0 };
@@ -207,6 +266,7 @@
   }
 
   /* one-line summary for the UI */
+  // The short one-line version shown in Setup, under Opponent tracking.
   function summary(pr) {
     if (!pr || !pr.hands) return 'no history yet';
     const f = (v, s) => (v == null ? '' : `${s} ${v}%`);

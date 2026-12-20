@@ -1,8 +1,26 @@
+// ============================================================================
+// FILE: js/chart.js  (the chip-stack chart on the Results tab)
+//
+// WHAT THIS FILE IS FOR
+// Draws one line per player showing their chips after every hand of a match,
+// so you can see at a glance how a match unfolded: who was ahead, when stacks
+// swung, and how the rising blinds (shaded bands) squeezed everyone.
+//
+// WHY IT'S HAND-MADE
+// The chart is drawn directly as SVG (the web's vector drawing format) instead
+// of using a charting library. That keeps the app free of outside code: every
+// file is local, which matters for privacy and for running straight from disk.
+//
+// Also here: a crosshair and tooltip for exact values on hover, and a plain
+// table version of the same numbers, for accessibility and for copying.
+// ============================================================================
+
 /* Chip-stack progression chart: one line per player across hands, blind levels as background bands,
  * dashed start-stack reference, end-of-line labels, crosshair tooltip, and a table view. */
 (function (g) {
   'use strict';
   const SA = (g.SA = g.SA || {});
+  // Small helper to create an SVG element with its attributes in one line.
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs, parent) => {
     const e = document.createElementNS(NS, tag);
@@ -10,6 +28,7 @@
     if (parent) parent.appendChild(e);
     return e;
   };
+  // Rounds the top of the scale up to a "nice" number (500, 1000, 1500...) so axis labels are easy to read.
   function niceMax(v) {
     const p = Math.pow(10, Math.floor(Math.log10(v)));
     for (const m of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p;
@@ -17,6 +36,8 @@
   }
 
   /* data: {series:[{name, cls, points:[{x,y}]}], levels:[{x, label}], ref: number, xLabel} */
+  // Draws the chart into "host". The functions X and Y convert a hand number
+  // and a chip count into a position in the picture; m holds the margins.
   function render(host, data) {
     host.innerHTML = '';
     const pts = data.series.flatMap((s) => s.points);
@@ -66,6 +87,8 @@
       const last = s.points[s.points.length - 1];
       ends.push({ s, x: X(last.x), y: Y(last.y), v: last.y });
     });
+    // Each line gets its name and final chip count at its end. If two labels would
+    // overlap, the lower one is nudged down and joined to its line by a short stroke.
     // end labels with simple collision avoidance (leader lines when nudged)
     ends.sort((a, b) => a.y - b.y);
     let prevY = -Infinity;
@@ -86,6 +109,8 @@
     tip.hidden = true;
     host.style.position = 'relative';
     host.appendChild(tip);
+    // An invisible rectangle over the plot area catches the mouse, so the tooltip
+    // works anywhere over the chart, not only exactly on a line.
     const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
     const move = (ev) => {
       const r = svg.getBoundingClientRect();
@@ -112,6 +137,7 @@
     hit.addEventListener('pointerleave', () => { tip.hidden = true; cross.setAttribute('visibility', 'hidden'); dots.forEach((d) => d.setAttribute('visibility', 'hidden')); });
   }
 
+  // The same data as a table: one row per hand, one column per player.
   function renderTable(host, data) {
     const xs = Array.from(new Set(data.series.flatMap((s) => s.points.map((p) => p.x)))).sort((a, b) => a - b);
     const lv = data.levels || [];
@@ -122,6 +148,8 @@
     });
     host.innerHTML = h + '</tbody></table>';
   }
+  // Escapes special characters before putting text into the page. Player names
+  // are typed by people, so this stops a name from being read as HTML code.
   function esc(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
   SA.Chart = { render, renderTable, esc };

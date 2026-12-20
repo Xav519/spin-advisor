@@ -1,3 +1,34 @@
+// ============================================================================
+// FILE: js/advisor.js  (the maths engine: one recommended play)
+//
+// WHAT THIS FILE IS FOR
+// This is the brain of the app. Every time it's your turn, it looks at the
+// table and answers one question: which play earns the most on average?
+// It returns one action (fold, check, call, raise to X, all-in), a one-line
+// reason with the deciding numbers, and a list of details for the screen.
+//
+// HOW IT DECIDES, IN FOUR STEPS
+//   1. Read the spot: positions, stacks, amount to call, your hand's strength.
+//   2. Estimate each opponent's range from what they did (using model.js and
+//      the habits counted by tracker.js).
+//   3. Value each option by simulation (equity.js): deal the rest of the hand
+//      thousands of times and see where the chips end up.
+//   4. Turn the final stacks into what really matters: chips in a
+//      winner-take-all game, or prize money (ICM) when 2nd and 3rd also pay.
+//      Then pick the best option.
+//
+// WHERE THE RULES COME FROM
+// * Short stacks before the flop: an exact "decision tree" (evalAllIn) that
+//   lists every way the hand can go after an all-in.
+// * Deeper stacks: standard opening ranges plus a realised-equity estimate.
+// * After the flop: opponents' ranges are narrowed street by street from their
+//   bets and calls, then your equity is compared with the price of the call.
+// Every threshold used here is explained in plain words in HOW-IT-WORKS.md,
+// section 4.
+//
+// It runs entirely on your computer, in a few thousandths of a second.
+// ============================================================================
+
 /* Decision engine: one recommended play + rationale for the hero's current spot.
  *
  * Preflop all-in decisions (push / call / fold) are scored by expected value over modeled opponent
@@ -9,7 +40,12 @@
   const SA = (g.SA = g.SA || {});
 
   /* ---------- state normalization (manual table snapshots) ---------- */
+  // Reads a number safely: anything that isn't a real number becomes the default d.
   function num(v, d) { const x = Number(v); return Number.isFinite(x) ? x : d; }
+  // Cleans up a table snapshot before the engine uses it: parses the cards,
+  // fills in missing values with safe defaults, and works out the street from the
+  // number of board cards. Defensive on purpose: a half-entered hand must never
+  // crash the engine. deadExtra is money in the pot that belongs to no seat.
   function normalizeState(raw) {
     if (!raw || !Array.isArray(raw.seats)) return null;
     const seats = raw.seats.map((s, i) => {
@@ -51,10 +87,17 @@
   }
 
   /* ---------- helpers ---------- */
+  // Short helpers: M() is the range model, pct formats 0.33 as "33%", fmtBB rounds to one decimal.
   const M = () => SA.Model;
   const pct = (x) => Math.round(x * 100) + '%';
   const fmtBB = (x) => (Math.round(x * 10) / 10).toFixed(1);
 
+  // THE VALUE FUNCTION: how much a set of final stacks is worth to the hero.
+  //   * chip mode (winner-take-all): simply the hero's chips, because the chance
+  //     of winning the match equals your share of the chips;
+  //   * ICM mode (2nd and 3rd paid): the hero's expected share of the prize pool.
+  // Every option is scored with this, so the whole engine switches between chips
+  // and prize money just by changing this one function.
   function makeValue(st, ctx) {
     const h = st.heroSeat;
     if (ctx.mode === 'icm') {
@@ -64,6 +107,10 @@
     return (stacks) => stacks[h];
   }
 
+  // Gathers everything the decision rules need about the current spot, once:
+  // positions, amount to call, the opponents still in the hand (in acting order),
+  // everyone's chips at the start of the hand, the effective stack, the hero's
+  // hand kind and its "top X%" rank, and the cards already seen.
   function analyze(st, ctx) {
     const pos = M().positions(st);
     const h = st.heroSeat, hero = st.seats[h];
@@ -74,6 +121,8 @@
     const order = [];
     for (let k = 1; k < n; k++) { const j = (h + k) % n; if (!st.seats[j].out && !st.seats[j].folded) order.push(j); }
     const start = st.seats.map((s) => (s.out ? 0 : s.stack + s.committed));
+    // Effective stack: the most the hero can win or lose in this hand, which is
+    // the smaller of the hero's stack and the biggest opponent's stack.
     const effChips = Math.min(start[h], Math.max(0, ...order.map((j) => start[j])));
     const stats = (j) => (ctx.tracker ? ctx.tracker.stats(st.seats[j].name) : null);
     const cls = st.heroCards.length === 2 ? SA.classId(st.heroCards[0], st.heroCards[1]) : -1;
@@ -85,11 +134,13 @@
       V: makeValue(st, ctx), dead, samplerCache: new Map(), iters: ctx.iterations || 1500,
     };
   }
+  // Building a sampler takes some work, so each range's sampler is built once per decision and reused.
   function samplerFor(A, range) {
     let s = A.samplerCache.get(range);
     if (!s) { s = SA.makeSampler(range, A.dead); A.samplerCache.set(range, s); }
     return s;
   }
+  // Formats a difference in value: in big blinds (chip mode) or % of the prize pool (ICM mode).
   function fmtEV(A, d) {
     if (A.ctx.mode === 'icm') return (d >= 0 ? '+' : '') + (d * 100).toFixed(2) + '% prize equity';
     return (d >= 0 ? '+' : '') + (d / A.bb).toFixed(2) + ' BB';
@@ -98,6 +149,7 @@
   function prefActions(A, j) {
     return A.st.actions.filter((a) => a.seat === j && a.street === 'preflop' && a.action !== 'post');
   }
+  // Opponents' voluntary preflop actions so far (calls, raises, all-ins). Empty means nobody has entered the pot.
   function voluntaryBefore(A) {
     return A.st.actions.filter((a) => a.street === 'preflop' && a.action !== 'post' && a.action !== 'fold' && a.action !== 'check' && a.seat !== A.h);
   }
@@ -106,6 +158,16 @@
    * heroAct: 'shove' | 'fold'
    * specs: opponents in action order: {seat, kind:'in', range} or
    *        {seat, kind:'decide', pCall, callRange, pOver, overRange} */
+  // THE ALL-IN DECISION TREE: the heart of short-stack play.
+  // For "hero goes all-in" (or "hero folds"), list every way the hand can go:
+  //   * nobody calls: hero wins the pot without a showdown;
+  //   * one opponent calls: simulate hero vs that opponent;
+  //   * both call: simulate all three, with exact side pots.
+  // Each branch has a probability (from the opponents' calling ranges). Each
+  // showdown is simulated, the final stacks are valued with makeValue, and the
+  // expected value is the sum of probability x value over all branches.
+  // specs describes each opponent: already all-in ("in", with their range) or
+  // still to decide ("decide", with their chance and range of calling).
   function evalAllIn(A, heroAct, specs) {
     const st = A.st, h = A.h, n = st.seats.length;
     const base = st.seats.map((s) => s.committed);
@@ -126,6 +188,7 @@
     }
     let ev = 0, pAllFold = 0, eqAcc = 0, eqW = 0;
     for (const sc of scen) {
+      // Branches with less than a 0.2% chance barely change the answer, so they're skipped to save time.
       if (sc.p < 0.002) continue;
       const contrib = base.slice();
       const live = new Array(n).fill(false);
@@ -139,6 +202,8 @@
       for (let j = 0; j < n; j++) if (live[j]) L.push(j);
       const potTot = contrib.reduce((a, b) => a + b, 0) + st.deadExtra;
       const finalsBase = A.start.map((s, j) => s - contrib[j]);
+      // Hero folded and nobody is all-in: we don't know who will win the pot later,
+      // so assume each remaining player is equally likely to take it.
       if (L.length === 0) { // hero folded, nobody all-in: pot goes to a remaining player (unknown) -> average
         const rem = A.order;
         let v = 0;
@@ -154,6 +219,8 @@
       }
       const players = L.map((j) => (j === h ? { hand: st.heroCards } : { sampler: samplerFor(A, ranges[j]) }));
       if (players.some((p) => p.sampler && p.sampler.size === 0)) continue;
+      // Even when the hero folds, their cards are out of the deck, so they are kept
+      // "dead" in the simulation of the others' showdown.
       const extra = heroIn ? null : st.heroCards;
       const score = new Array(n).fill(0);
       let vSum = 0, eqSum = 0;
@@ -175,6 +242,12 @@
   }
 
   /* ---------- preflop range models ---------- */
+  // The range of an opponent who is already all-in, based on how it happened:
+  //   * all-in only because the blind took their last chips: any two cards;
+  //   * called or re-shoved over someone else's all-in: a Nash calling range;
+  //   * shoved after someone limped: a tighter range (55% of a normal shove);
+  //   * shoved first: the Nash all-in range for their seat.
+  // Each is then scaled by that player's own habits (push or call factor).
   function shoveRangeOf(A, j) {
     const st = A.st, me = st.seats[j];
     const others = A.start.filter((_, k) => k !== j && !st.seats[k].out);
@@ -203,6 +276,9 @@
     }
     return SA.topRange(M().clamp(w, 0.02, 1));
   }
+  // The widest range an opponent can still have, given what they already did
+  // this hand. Someone who raised with their top 42% can't call with more than
+  // that, so their calling range is capped by it.
   function priorWidth(A, j) {
     const acts = prefActions(A, j);
     const lab = A.pos.labels[j];
@@ -212,11 +288,19 @@
     return 1;
   }
   /* is the villain effectively all-in (raised >= 60% of their chips)? */
+  // A raise of 60% or more of a player's chips counts as all-in: they can't sensibly fold any more.
   function committed(A, j) {
     const s = A.st.seats[j];
     return s.allIn || (s.bet > A.bb && s.bet >= 0.6 * (s.stack + s.bet));
   }
 
+  // If the hero goes all-in: how likely each opponent is to call, and with what.
+  //   * classic spots (hero first in on the button, or hero vs the big blind):
+  //     the Nash calling tables;
+  //   * any other spot: the pot-odds rule from model.js (callWidthForOdds);
+  //   * a second caller (over-calling) uses a narrower range.
+  // Everything is scaled by the player's call factor and capped by what they
+  // already showed (priorWidth).
   function shoveSpecs(A) {
     const st = A.st;
     const heroTo = A.start[A.h];
@@ -258,6 +342,8 @@
     return specs;
   }
   /* specs used when hero folds (others' all-ins still play out) */
+  // If the hero folds but someone is already all-in, the others still play it
+  // out, and under ICM the result still affects the hero's prize money.
   function foldSpecs(A) {
     const specs = [];
     const anyIn = A.order.some((j) => committed(A, j));
@@ -274,6 +360,11 @@
   }
 
   /* EV of a non-all-in continue (check / call / limp), approximated by realized equity */
+  // Value of continuing without going all-in (calling a raise, limping, checking).
+  // We can't simulate every future bet, so we use "realised equity": the hero's
+  // equity times a realisation factor (0.75 to 0.85), because by just calling you
+  // won't always get to see all the cards. The result goes through the same value
+  // function, so ICM applies here too.
   function continueEV(A, heroCost, ranges, realize) {
     const st = A.st;
     const villains = ranges.map((r) => ({ sampler: samplerFor(A, r) })).filter((v) => v.sampler.size);
@@ -286,13 +377,20 @@
     if (A.order.length) A.order.forEach((j) => (f[j] += rest / A.order.length));
     return { ev: A.V(f), eq: e };
   }
+  // Value of folding right now (the same tree, without the hero).
   function foldEV(A) {
     return evalAllIn(A, 'fold', foldSpecs(A)).ev;
   }
 
+  // Builds the answer the screen shows: the action, the big label ("PUSH ALL-IN"),
+  // its category (used to tell whether the hero followed it), its colour (tone),
+  // the one-line reason, and the list of details.
   function out(action, label, category, tone, rationale, details, extra) {
     return Object.assign({ action, label, category, tone, rationale, details: details || [] }, extra || {});
   }
+  // The "Nash ... IN / OUT" line: whether the hero's hand is inside the textbook
+  // Nash range for this spot. Shown as a reference only, because the engine's
+  // own advice also adapts to the real opponents.
   function nashNote(A) {
     const S = A.effBB, lab = A.pos.labels[A.h];
     if (S > 25 || A.cls < 0) return null;
@@ -310,6 +408,14 @@
   }
 
   /* ---------- preflop ---------- */
+  // PREFLOP DECISIONS. The rules are checked in this order:
+  //   1. facing an all-in: call or fold, using the all-in tree;
+  //   2. facing a normal raise: re-raise, go all-in, call or fold;
+  //   3. big blind with a free check: go all-in, raise or check;
+  //   4. small blind after the button limped: all-in, raise, complete or fold;
+  //   5. first to enter the pot: depends on the effective stack (pure all-in-or-
+  //      fold when short, raises and limps when deeper).
+  // The exact thresholds are listed in HOW-IT-WORKS.md, section 4.7.
   function preflop(A) {
     const st = A.st, lab = A.pos.labels[A.h], bb = A.bb;
     const vb = voluntaryBefore(A);
@@ -326,6 +432,9 @@
     const nn = nashNote(A);
     if (nn) details.push({ k: 'Nash', v: nn });
 
+    // Calling an all-in is compared with folding. If the hero has more chips and
+    // someone could still act behind, going all-in (rather than calling) shuts
+    // that player out of the pot.
     // facing an all-in (or a committing raise)
     if (shovers.length) {
       const sh = evalAllIn(A, 'shove', shoveSpecs(A));
@@ -347,6 +456,7 @@
     const sh = evalAllIn(A, 'shove', shoveSpecs(A));
     const pCallTxt = `called ${pct(sh.pCalled)}, ${pct(sh.eqCalled)} equity when called`;
 
+    // The raiser is given their opening range; compare shoving, calling and folding.
     // facing a (non-all-in) raise
     if (raisers.length) {
       const r = raisers[raisers.length - 1];
@@ -355,6 +465,7 @@
       const ca = continueEV(A, A.toCall, [SA.topRange(rw)], 0.85);
       const dS = sh.ev - fo, dC = ca.ev - fo;
       details.push({ k: 'Equity vs raise range', v: `${pct(ca.eq)} (top ${pct(rw)})` }, { k: 'Shove vs fold', v: fmtEV(A, dS) }, { k: 'Call vs fold', v: fmtEV(A, dC) });
+      // Deep stacks and a top-5% hand: re-raise for value instead of shoving, to keep worse hands in.
       if (S > 25 && A.heroPct <= 0.05) {
         const to = Math.round(st.seats[r].bet * 3);
         return out('RAISE', `RAISE TO ${to}`, 'raise', 'raise', `Premium (${A.label}) deep at ${fmtBB(S)} BB — 3-bet for value.`, details, { amount: to });
@@ -364,6 +475,7 @@
       return out('FOLD', 'FOLD', 'fold', 'fold', `Shove ${fmtEV(A, dS)} and call ${fmtEV(A, dC)} both lose vs folding to ${st.seats[r].name}'s raise.`, details, { ev: 0 });
     }
 
+    // Big blind when nobody raised: checking is free, so compare shoving and raising with checking.
     // BB option (limped pot)
     if (A.toCall === 0) {
       const rs = limpers.map((j) => SA.topRange(M().limpWidth(A.pos.labels[j], A.stats(j))));
@@ -382,6 +494,7 @@
     const dS = sh.ev - fo;
     details.push({ k: 'Shove vs fold', v: fmtEV(A, dS) }, { k: 'If shove', v: pCallTxt });
 
+    // Small blind after the button limped: shove, raise to isolate, complete (call) or fold.
     // limped pot, hero in SB (BTN limped)
     if (limpers.length) {
       const rs = limpers.map((j) => SA.topRange(M().limpWidth(A.pos.labels[j], A.stats(j)))).concat([SA.topRange(1)]);
@@ -394,6 +507,8 @@
       return out('FOLD', 'FOLD', 'fold', 'fold', `Too weak to complete (${pct(cp.eq)} 3-way equity) and shoving is ${fmtEV(A, dS)}.`, details, { ev: 0 });
     }
 
+    // Nobody has entered the pot yet. Short stacks play pure all-in-or-fold, which
+    // is what the Nash maths covers best. Deeper stacks use standard raises and limps.
     // unopened, hero first in (BTN or SB)
     const isSB = lab === 'SB' || lab === 'BTN/SB';
     if (S <= pushMax) {
@@ -401,6 +516,7 @@
       return out('FOLD', 'FOLD', 'fold', 'fold', `Shove loses ${fmtMag(A, dS)} vs folding at ${fmtBB(S)} BB (${pCallTxt}).`, details, { ev: dS });
     }
     if (S <= 20) {
+      // With a premium hand, raise small to invite a re-shove from a worse hand instead of scaring everyone away.
       if (A.heroPct <= 0.08) {
         const to = Math.round(bb * (isSB ? 3 : 2));
         return out('RAISE', `RAISE ${isSB ? '3' : '2'}x (${to})`, 'raise', 'raise', `${A.label} is a premium at ${fmtBB(S)} BB — raise small to get called, re-shove is welcome.`, details, { amount: to });
@@ -417,7 +533,13 @@
   }
 
   /* ---------- postflop ---------- */
+  // The score of a pair of rank r, used below to give draws a "medium" strength.
   const PAIR = (r) => (1 << 20) | (r << 16);
+  // How strong a hand is on a board, for sorting an opponent's range. Draws (one
+  // card away from a flush or straight) are counted as medium pairs: a flush
+  // draw like a pair of tens, an open-ended straight draw like a pair of sixes, a
+  // gutshot like a pair of twos. Without this, a strong draw would look like
+  // nothing, and nobody would ever be modelled as betting one.
   function strengthKey(c1, c2, board) {
     const cards = [c1, c2].concat(board);
     let s = SA.evalCards(cards, cards.length);
@@ -435,12 +557,18 @@
     }
     return s;
   }
+  // Keeps the strongest share of a range ("keep", e.g. 0.6 = strongest 60%).
+  // The rest isn't removed but kept at 8% weight, because people do bluff and
+  // slow-play, and a range with zero bluffs would make the engine fold too much.
   function narrow(list, board, keep) {
     const keyed = list.map((c) => [c, strengthKey(c[0], c[1], board)]).sort((a, b) => b[1] - a[1]);
     const tot = keyed.reduce((a, [c]) => a + c[2], 0);
     let acc = 0;
     return keyed.map(([c]) => { acc += c[2]; return acc - c[2] <= keep * tot ? c : [c[0], c[1], c[2] * 0.08]; });
   }
+  // An opponent's range when the flop arrives, from their preflop story:
+  // raised twice = top 10%, raised once = their opening range (top 14% if it was
+  // a re-raise), called a raise = top 35%, limped = their limp range.
   function preflopRangeOf(A, j) {
     const acts = prefActions(A, j);
     const lab = A.pos.labels[j];
@@ -459,11 +587,16 @@
       const facedRaise = all.slice(0, idx).some((a) => a.action === 'raise' || a.action === 'allin');
       return SA.topRange(facedRaise ? 0.35 : M().limpWidth(lab, sts));
     }
+    // Checked from the big blind: any hand, but the strongest 12% is weighted
+    // down, since those hands would usually have raised.
     const r = SA.topRange(1); // checked BB: strong hands would usually have raised
     const top = SA.topRange(0.12);
     for (let i = 0; i < 169; i++) if (top[i] > 0) r[i] = 1 - 0.7 * top[i];
     return r;
   }
+  // Narrows an opponent's range street by street from what they did:
+  // a bet keeps their strongest 60%, a raise their strongest 35%, and a call
+  // drops their weakest 30%. This is how the engine "reads the story" of a hand.
   function villainCombos(A, j) {
     let list = SA.makeSampler(preflopRangeOf(A, j), A.dead).combos();
     const boards = { flop: A.st.board.slice(0, 3), turn: A.st.board.slice(0, 4), river: A.st.board.slice(0, 5) };
@@ -481,6 +614,10 @@
     }
     return list;
   }
+  // ICM RISK PREMIUM (prize-money mode only). Imagine an all-in between the hero
+  // and the biggest opponent. Under ICM, losing costs more than winning gains,
+  // so the hero needs more equity than the chip maths alone would say. The
+  // premium is that extra amount, and it's added to every postflop threshold.
   function riskPremium(A) {
     if (A.ctx.mode !== 'icm' || !A.order.length) return 0;
     const st = A.st;
@@ -498,6 +635,12 @@
     return Math.max(0, (Vf - Vl) / (Vw - Vl) - eff / (P + 2 * eff));
   }
 
+  // POSTFLOP DECISIONS: compare the hero's equity against the narrowed ranges
+  // with the price being offered.
+  //   * facing an all-in: the exact all-in calculation;
+  //   * facing a bet: raise with a very strong hand, call if equity beats the pot
+  //     odds plus a safety margin, otherwise fold;
+  //   * nobody has bet: bet for value, bet small for protection, or check.
   function postflop(A) {
     const st = A.st, need = { flop: 3, turn: 4, river: 5 }[st.street];
     if (st.board.length < need) return out('NONE', `ENTER ${st.street.toUpperCase()}`, null, 'idle', `Board shows ${st.board.length} card(s) but the street is ${st.street}.`);
@@ -518,6 +661,7 @@
     ];
     if (toCall > 0) details.push({ k: 'Pot odds', v: `need ${pct(odds)}` });
     if (rp > 0.005) details.push({ k: 'ICM risk premium', v: '+' + pct(rp) });
+    // A call that would take 80% or more of the hero's chips is treated like facing an all-in.
     const facingAllIn = A.order.some((j) => st.seats[j].allIn) || toCall >= stack * 0.8;
 
     if (toCall > 0 && facingAllIn) {
@@ -535,6 +679,9 @@
         return out('FOLD', 'FOLD', 'fold', 'fold', `${pct(e)} equity vs ${vName} all-in range but need ${pct(odds + rp)} — fold.`, details, { ev: d, equity: e });
       }
     }
+    // Safety margin added to the pot odds: +4% before the river (you won't always
+    // realise your equity when more cards and bets are to come), +3% against two
+    // opponents, plus the ICM premium.
     const margin = (st.street === 'river' ? 0 : 0.04) + (multi ? 0.03 : 0) + rp;
     if (toCall > 0) {
       if (e >= 0.7 + rp || (e >= 0.55 + rp && spr <= 2)) {
@@ -545,6 +692,7 @@
       if (e >= odds + margin) return out('CALL', 'CALL', 'call', 'call', `${pct(e)} equity vs ${vName} betting range; need ${pct(odds)} — call.`, details, { equity: e });
       return out('FOLD', 'FOLD', 'fold', 'fold', `${pct(e)} equity vs ${vName} betting range; need ${pct(odds + margin)} including realization${rp ? ' + ICM' : ''}.`, details, { equity: e });
     }
+    // Did the hero raise before the flop? That allows a small continuation bet with less equity.
     const aggressor = prefActions(A, A.h).some((a) => a.action === 'raise' || a.action === 'allin');
     if (spr <= 1.2 && e >= 0.5 + rp) return out('PUSH', 'PUSH ALL-IN', 'allin', 'push', `${pct(e)} equity with SPR ${spr.toFixed(1)} — jam and deny equity.`, details, { equity: e });
     if (e >= 0.62 + rp) {
@@ -559,6 +707,8 @@
     return out('CHECK', 'CHECK', 'check', 'check', `${pct(e)} equity vs ${vName} range — check and control the pot.`, details, { equity: e });
   }
   /* hero calls all-in vs explicit combo lists (postflop) */
+  // The exact all-in calculation after the flop, against the narrowed (hand by
+  // hand) ranges rather than "top X%" ranges.
   function evalAllInCombos(A, comboMap) {
     const st = A.st, h = A.h, n = st.seats.length;
     const L = [h].concat(Object.keys(comboMap).map(Number));
@@ -585,6 +735,10 @@
   }
 
   /* ---------- entry point ---------- */
+  // ENTRY POINT, called by app.js on every change. First handles the cases where
+  // there's nothing to decide (no cards yet, hero folded, someone else's turn...)
+  // and shows a status instead. Otherwise it analyses the spot and runs the
+  // preflop or postflop rules, timing how long it took.
   function recommend(st, ctx) {
     ctx = ctx || {};
     if (!st) return out('NONE', 'NO GAME STATE', null, 'idle', 'Press N to deal a hand, then enter the hole cards.');

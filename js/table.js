@@ -1,9 +1,35 @@
+// ============================================================================
+// FILE: js/table.js  (the rules of the poker table)
+//
+// WHAT THIS FILE IS FOR
+// This is the referee. It knows the rules of no-limit hold'em for 2 or 3
+// players and keeps the table state correct as you type each action:
+//   * posting the blinds and moving the button;
+//   * whose turn it is, and when a betting round is over;
+//   * which bets are legal (minimum raise, all-in, check vs call);
+//   * returning a bet that nobody called;
+//   * splitting the pot, including side pots, at the end.
+//
+// WHY IT MATTERS
+// The advice is only as good as the picture of the table. By applying the rules
+// itself, the app always knows the exact pot, stacks and amount to call, so you
+// only type what each player did, never the numbers. It also catches impossible
+// input: an action for the wrong seat is refused.
+//
+// Each seat keeps: name, stack (chips still behind), bet (chips put in on this
+// street), committed (chips put in this whole hand), and the flags folded,
+// allIn and out (busted).
+//
+// USED BY: app.js (the live hand), tracker.js (replays hands to learn habits).
+// ============================================================================
+
 /* Minimal no-limit hold'em table engine for 2-3 players.
- * Used by manual-entry mode (replaying tapped actions into a live state) and by the demo game.
+ * Used by the live hand (each typed action is applied here) and by the tracker (replaying hands).
  * Seat fields: name, stack (behind), bet (this street), committed (this hand), folded, allIn, out (busted). */
 (function (g) {
   'use strict';
   const SA = (g.SA = g.SA || {});
+  // The betting rounds, in order. The table moves to the next one when a round ends.
   const STREETS = ['preflop', 'flop', 'turn', 'river', 'showdown'];
 
   class Table {
@@ -17,6 +43,8 @@
       this.actions = [];
       this.toAct = -1;
       this.currentBet = 0;
+      // lastRaise is the size of the last full raise. The minimum legal raise is
+      // "the current bet plus at least that much", which is the standard rule.
       this.lastRaise = cfg.bb;
       this.handOver = false;   // finished (folds) or waiting for showdown
       this.needsShowdown = false;
@@ -24,14 +52,18 @@
       this.winners = null;
     }
     n() { return this.seats.length; }
+    // The next seat clockwise after seat i that passes a test (for example "can still act").
     nextFrom(i, pred) {
       for (let k = 1; k <= this.n(); k++) { const j = (i + k) % this.n(); if (pred(j)) return j; }
       return -1;
     }
+    // A seat can act if it's still in the game, hasn't folded and still has chips (isn't all-in).
     canAct(i) { const s = this.seats[i]; return !s.out && !s.folded && !s.allIn; }
     inHand(i) { const s = this.seats[i]; return !s.out && !s.folded; }
     activeCount() { return this.seats.filter((s) => !s.out).length; }
 
+    // Button, small blind and big blind, skipping busted players. Heads-up (two
+    // players left), the button posts the small blind, as in real poker.
     positions() {
       const alive = (j) => !this.seats[j].out;
       let btn = this.button;
@@ -51,6 +83,8 @@
       return i === p.btn ? 'BTN' : i === p.sb ? 'SB' : i === p.bb ? 'BB' : '';
     }
 
+    // Moves chips from a player's stack into the pot. A player can never put in
+    // more than they have: if their stack hits zero, they are all-in.
     put(i, amt) {
       const s = this.seats[i];
       const a = Math.max(0, Math.min(amt, s.stack));
@@ -59,6 +93,9 @@
       return a;
     }
 
+    // Starts a hand: post the blinds and decide who acts first. Preflop, the first
+    // to act is the player after the big blind, except heads-up, where the button
+    // (who is also the small blind) acts first.
     startHand() {
       const p = this.positions();
       this.button = p.btn;
@@ -74,6 +111,9 @@
       return this;
     }
 
+    // What a seat is allowed to do right now: how much it costs to call, whether
+    // checking is possible, and the smallest and largest raise. The app uses this
+    // to build the action buttons and to force the AI coach's answer onto a legal move.
     legal(i) {
       if (i === undefined) i = this.toAct;
       const s = this.seats[i];
@@ -85,6 +125,10 @@
     }
 
     /* type: fold | check | call | raise | allin ; to = total street bet for raises */
+    // Applies one action. It forgives common slips instead of refusing them:
+    // "check" when there is a bet becomes "call", "call" with nothing to call
+    // becomes "check", and "fold" when checking is free becomes "check".
+    // This keeps fast typing from breaking the hand.
     act(i, type, to) {
       if (this.handOver || i !== this.toAct) throw new Error('Not this seat\'s turn');
       const s = this.seats[i];
@@ -102,6 +146,8 @@
         else {
           const raiseSize = target - this.currentBet;
           added = this.put(i, target - s.bet);
+          // A full raise reopens the betting: everyone else must act again. A short
+          // all-in that is smaller than a full raise does not reopen it.
           if (raiseSize >= this.lastRaise) {
             this.lastRaise = raiseSize;
             this.seats.forEach((x, j) => { if (j !== i) x.acted = false; });
@@ -117,6 +163,8 @@
       return action;
     }
 
+    // If one player bet more than anyone else could or did match, the extra part
+    // was never called and goes back to them. It isn't part of the pot.
     returnUncalled() {
       const bets = this.seats.map((s) => s.bet);
       const max = Math.max(...bets);
@@ -129,6 +177,10 @@
       }
     }
 
+    // Called after every action to decide what happens next:
+    //   * only one player left in the hand: they win the pot at once;
+    //   * nobody still needs to act: the betting round ends;
+    //   * otherwise: the turn passes to the next player who still has to act.
     advance(last, skipCheck) {
       const inHand = this.seats.map((_, j) => j).filter((j) => this.inHand(j));
       if (inHand.length === 1) {
@@ -149,6 +201,9 @@
       this.toAct = this.nextFrom(last, pending);
     }
 
+    // End of a betting round: clear the bets and move to the next street. If at
+    // most one player can still bet (the others are all-in), there is nothing left
+    // to decide, so the remaining cards are simply dealt out ("runout").
     endRound() {
       this.returnUncalled();
       this.seats.forEach((s) => { s.bet = 0; s.acted = false; });
@@ -180,6 +235,8 @@
     }
 
     /* scores: per seat hand score (live seats) -> distributes the pot with side pots */
+    // Settles the pot at showdown from each player's hand score, using the exact
+    // side-pot rules in equity.js (settle).
     showdown(scores) {
       const contrib = this.seats.map((s) => s.committed);
       const live = this.seats.map((_, j) => this.inHand(j));
@@ -192,7 +249,11 @@
       return win;
     }
 
-    /* manual: award the pot to the given seats (split evenly, side pots ignored for simplicity) */
+    /* manual: award the pot to the given seats (split evenly between them) */
+    // Used when you pick the winner by seat instead of typing the cards: the chosen
+    // seats get a score of 1 and everyone else 0, then the normal side-pot rules
+    // apply. So the winner takes every pot they were part of, and a side pot they
+    // weren't in is split between the others.
     award(seatsWon) {
       const scores = this.seats.map((_, j) => (seatsWon.includes(j) ? 1 : 0));
       return this.showdown(scores);
@@ -200,7 +261,9 @@
 
     pot() { return this.seats.reduce((a, s) => a + s.committed, 0); }
 
-    /* Snapshot in the advisor's state schema (see README "State schema"). */
+    /* Snapshot in the format the decision engine (advisor.js) reads. */
+    // A plain copy of the table for the decision engine. A copy is used so the
+    // engine can never change the real table by accident.
     snapshot(extra) {
       const p = this.positions();
       return Object.assign({

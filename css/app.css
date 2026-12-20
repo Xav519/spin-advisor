@@ -1,3 +1,32 @@
+/* ========================================================================== */
+/*
+   FILE: css/app.css  (how the app looks)
+
+   WHAT THIS FILE IS FOR
+   All the visual styling: colours, sizes, spacing and layout. It changes how
+   things look, never what the app does.
+
+   DESIGN CHOICES, AND WHY
+   * Dark theme: easier on the eyes during long sessions, and the coloured
+     advice stands out more on a dark background.
+   * One colour per type of play, used everywhere (advice box, coach panel,
+     help card): red = all-in, green = bet or raise, blue = call, grey = check
+     or fold. The meaning of a colour never changes, so it can be read at a glance.
+   * Yellow means "your attention here": the player whose turn it is, the next
+     card slot, the "who won?" box.
+   * Layout adapts to the screen: 1 column on narrow screens, 2 from 1000
+     pixels wide, 3 from 1450 (a full second monitor).
+   * Big, high-contrast text for the advice, readable from a distance.
+
+   The file grew in stages, so later sections (marked with ===) refine earlier
+   ones. When two rules target the same thing, the later one wins.
+*/
+/* ========================================================================== */
+
+/*
+   Colour palette and basic settings, defined once as variables (--name) so
+   every part of the page uses exactly the same colours.
+*/
 :root {
   color-scheme: dark;
   --bg: #0f1113;
@@ -34,6 +63,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 input, select, textarea { background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 5px 7px; }
 input[type=number] { width: 72px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Anything marked hidden must never show, whatever other rules say. */
 [hidden], .hidden { display: none !important; }
 small, .muted { color: var(--text-secondary); }
 
@@ -63,6 +93,7 @@ main { padding: 10px 12px 40px; }
 .banner .b-label { font-size: 30px; font-weight: 800; letter-spacing: .5px; line-height: 1.1; }
 .banner .b-why { margin-top: 6px; font-size: 14px; line-height: 1.35; }
 .banner .b-meta { margin-top: 6px; font-size: 12px; color: var(--text-secondary); display: flex; gap: 10px; flex-wrap: wrap; }
+/* The colour of the advice box depends on the type of play (see the palette above). */
 .banner.push { background: #3a1214; border-color: var(--push); } .banner.push .b-label { color: #ff6b70; }
 .banner.call { background: #0f2238; border-color: var(--call); } .banner.call .b-label { color: #6cb1ff; }
 .banner.raise { background: #0f2a1b; border-color: var(--raise); } .banner.raise .b-label { color: #4fd98c; }
@@ -70,6 +101,7 @@ main { padding: 10px 12px 40px; }
 .banner.fold { background: #18191b; border-color: var(--fold); } .banner.fold .b-label { color: #a3a7ad; }
 .banner.idle .b-label { font-size: 20px; color: var(--text-secondary); }
 .banner.control .b-label { font-size: 18px; color: var(--warn); }
+/* A short flash when the advice changes, so a new recommendation is noticed. */
 .banner.flash { animation: flash .35s ease-out; }
 @keyframes flash { from { transform: scale(.985); filter: brightness(1.5); } to { transform: none; filter: none; } }
 
@@ -101,12 +133,14 @@ dl.kv dt { color: var(--text-secondary); } dl.kv dd { margin: 0; }
 .chip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .chip.ok { color: var(--good); } .chip.warn { color: var(--warn); } .chip.bad { color: var(--bad); }
 
+/* The bar shown after each hand (followed or deviated, pot winner). */
 /* ---- hand log bar ---- */
 .logbar { border-color: #3b3d41; }
 .logbar .row { gap: 6px; margin-top: 6px; }
 .tog.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .tog.on.dev { background: var(--warn); border-color: var(--warn); color: #111; }
 
+/* Card grid and action buttons used to type the hand. */
 /* ---- manual / correction ---- */
 .picker { display: grid; grid-template-columns: repeat(13, 1fr); gap: 2px; margin-top: 6px; }
 .picker button { padding: 4px 0; font-size: 12px; font-weight: 700; border-radius: 4px; }
@@ -124,6 +158,7 @@ dl.kv dt { color: var(--text-secondary); } dl.kv dd { margin: 0; }
 .stackrow { display: grid; grid-template-columns: 1fr 84px 64px; gap: 6px; align-items: center; margin-bottom: 4px; }
 .stackrow label { white-space: nowrap; font-size: 12px; display: inline-flex; gap: 4px; align-items: center; }
 
+/* Results tab: headline numbers, the win-rate meter with its confidence interval, tables. */
 /* ---- results ---- */
 .kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
 .kpi { background: var(--surface-1); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; }
@@ -132,7 +167,9 @@ dl.kv dt { color: var(--text-secondary); } dl.kv dd { margin: 0; }
 .kpi .s { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
 .meter { position: relative; height: 8px; background: var(--surface-2); border-radius: 99px; margin-top: 6px; }
 .meter .fill { position: absolute; inset: 0 auto 0 0; background: var(--series-1); border-radius: 99px; }
+/* The bracket on the win-rate meter: the 95% confidence interval. */
 .meter .ci { position: absolute; top: -2px; height: 12px; border-left: 1px solid var(--text-secondary); border-right: 1px solid var(--text-secondary); }
+/* The dashed mark at 33.3%: the win rate you'd get by pure chance with three players. */
 .meter .base { position: absolute; top: -4px; height: 16px; border-left: 2px dashed var(--text-secondary); }
 table.tbl { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
 table.tbl th, table.tbl td { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
@@ -152,6 +189,7 @@ table.tbl td.num, table.tbl th.num { text-align: right; }
 .sw.s3, .c-line.s3 { background: var(--series-3); stroke: var(--series-3); }
 .empty { color: var(--text-secondary); font-size: 13px; padding: 16px 0; text-align: center; }
 
+/* The chip-stack chart drawn by js/chart.js. */
 /* chart */
 .c-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .c-grid { stroke: #2a2a2a; stroke-width: 1; }
@@ -172,6 +210,7 @@ pre.code { background: #0b0c0d; border: 1px solid var(--line); border-radius: 7p
 .btnrow { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .toast { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); background: #2a2c30; border: 1px solid #45484d; padding: 8px 14px; border-radius: 8px; font-size: 13px; z-index: 9; }
 
+/* Keyboard key labels and the compact layout used for fast typing. */
 /* ---- fast manual entry ---- */
 kbd { font: 600 10px/1 ui-monospace, Consolas, monospace; padding: 2px 4px; border-radius: 4px; border: 1px solid #4a4c50; background: #1a1b1d; color: var(--text-secondary); margin-left: 3px; vertical-align: 1px; }
 .keys .keygrid { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; font-size: 12px; align-items: center; }
@@ -236,6 +275,11 @@ header.top nav.tabs button { padding: 6px 12px; }
 main { padding: 12px 16px 48px; max-width: 1920px; margin: 0 auto; }
 .tiny { font-size: 11px; margin: 6px 2px 0; }
 
+/*
+   The Live tab layout. Narrow: everything in one column. From 1000 px: advice
+   on the left, table and input on the right. From 1450 px: three columns side
+   by side, so nothing needs scrolling on a second monitor.
+*/
 /* live grid: 1 column (side panel) -> 2 columns -> 3 columns (separate monitor) */
 #tab-live.live { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "guide" "advice" "table" "input"; }
 .area-guide { grid-area: guide; } .area-advice { grid-area: advice; min-width: 0; } .area-table { grid-area: table; min-width: 0; } .area-input { grid-area: input; min-width: 0; }
@@ -247,6 +291,7 @@ main { padding: 12px 16px 48px; max-width: 1920px; margin: 0 auto; }
   #tab-live.live { grid-template-columns: minmax(380px, 1fr) minmax(480px, 1.25fr) minmax(400px, 1fr); grid-template-areas: "guide guide guide" "advice table input"; }
 }
 
+/* The guide bar at the top: the stages of the hand and the one thing to do now. */
 /* guide: what to do now */
 .guide { background: linear-gradient(180deg, #1a2433, #151b24); border: 1px solid #2b3d58; border-radius: 12px; padding: 10px 16px 12px; }
 .steps { display: flex; gap: 4px; list-style: none; margin: 0 0 8px; padding: 0; flex-wrap: wrap; }
@@ -261,6 +306,7 @@ main { padding: 12px 16px 48px; max-width: 1920px; margin: 0 auto; }
 .g-rec.push { background: #3a1214; color: #ff6b70; } .g-rec.raise { background: #0f2a1b; color: #4fd98c; } .g-rec.call { background: #0f2238; color: #6cb1ff; }
 .g-rec.check { background: #26282c; color: #d6d9de; } .g-rec.fold { background: #202124; color: #b4b8be; }
 
+/* Advice text scales with the window width (clamp), so it stays readable on any screen. */
 /* advice column */
 .banner .b-label { font-size: clamp(30px, 2.8vw, 52px); }
 .banner .b-why { font-size: clamp(14px, 1.05vw, 18px); }
@@ -280,6 +326,7 @@ dl.kv { font-size: 14px; gap: 5px 14px; }
 .hlog .ai { font-size: 11px; margin-left: 4px; padding: 0 6px; border-radius: 4px; }
 .hlog .ai.ok { color: var(--good); background: rgba(47,179,109,.12); } .hlog .ai.bad { color: var(--warn); background: rgba(224,164,0,.12); }
 
+/* The green felt table: opponents on top, hero at the bottom, board and pot in the middle. */
 /* table view */
 .felt { position: relative; background: radial-gradient(ellipse at center, #17603f 0%, #0f4a32 60%, #0b3325 100%); border: 8px solid #3b2616; border-radius: 110px; padding: 20px 26px; display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "v1 v2" "center center" "hero hero"; gap: 14px; }
 #seatV1 { grid-area: v1; } #seatV2 { grid-area: v2; } #seatHero { grid-area: hero; justify-self: center; width: min(100%, 360px); }
@@ -293,6 +340,7 @@ dl.kv { font-size: 14px; gap: 5px 14px; }
 .potline { margin-top: 10px; font-size: 16px; color: #e4f1ea; }
 .potline b { color: #ffd76a; font-size: 20px; }
 .tseat { background: rgba(0,0,0,.4); border: 2px solid transparent; border-radius: 12px; padding: 8px 11px; min-width: 0; color: #eef5f1; }
+/* The player whose turn it is: yellow outline and glow, so you always know whose action to type. */
 .tseat.toact { border-color: #ffd76a; box-shadow: 0 0 0 4px rgba(255,215,106,.18); background: rgba(40,32,4,.55); }
 .tseat.folded { opacity: .42; }
 .tseat .t-top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -320,6 +368,7 @@ dl.kv { font-size: 14px; gap: 5px 14px; }
 .wp-q { font-weight: 700; color: #ffd76a; margin-right: 4px; }
 .winprompt button { padding: 9px 12px; }
 
+/* The help card and the End-session window. */
 /* help modal */
 .modal { position: fixed; inset: 0; background: rgba(0,0,0,.62); display: flex; align-items: center; justify-content: center; z-index: 30; padding: 20px; }
 .modal-box { background: var(--surface-1); border: 1px solid #3a3c40; border-radius: 14px; padding: 18px 22px; width: min(860px, 100%); max-height: 92vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
@@ -359,6 +408,7 @@ dl.kv { font-size: 14px; gap: 5px 14px; }
 .keygrid kbd { margin-right: 2px; }
 .next.soft { background: var(--surface-2); color: var(--text-primary); border: 1px solid #3a3c40; }
 
+/* The purple colour marks everything that comes from the AI coach, so it's never confused with the engine. */
 /* =================== AI coach =================== */
 .coachbtn { border-radius: 99px; padding: 4px 12px; font-size: 13px; }
 .coachbtn b { color: var(--text-secondary); }
@@ -387,6 +437,7 @@ dl.kv { font-size: 14px; gap: 5px 14px; }
 .card.coach .follow { flex: 1; padding: 9px 0; }
 .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #4a3f80; border-top-color: #c3b2ff; animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
+/* Respect the system setting for people who prefer less motion on screen. */
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 
 /* coach condition, cost meter, shown cards, end of session */
@@ -395,6 +446,7 @@ dl.kv { font-size: 14px; gap: 5px 14px; }
 .winprompt .wp-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .winprompt .wp-show { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; font-size: 13px; }
 .winprompt .wp-show input { width: 96px; font-family: ui-monospace, Consolas, monospace; }
+/* A red border when the typed cards aren't valid. */
 .winprompt input.bad { border-color: var(--bad, #e5484d); outline: 1px solid var(--bad, #e5484d); }
 .winprompt .wp-verdict { margin-top: 6px; font-size: 13px; }
 .winprompt .wp-verdict:empty { display: none; }

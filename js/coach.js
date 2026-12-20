@@ -1,24 +1,62 @@
-/* Spin Advisor — AI coach (optional, off by default).
+// ============================================================================
+// FILE: js/coach.js  (the AI coach: asking Claude for a second opinion)
+//
+// WHAT THIS FILE IS FOR
+// When the coach is switched on, this file asks Claude (Anthropic's AI model)
+// for a second opinion on each of your decisions. It:
+//   1. decides whether the spot is worth asking about, and how hard Claude
+//      should think (spotPlan);
+//   2. builds the question: the hand, the maths engine's advice and numbers,
+//      and a profile of each opponent, with real names replaced by
+//      "Hero", "Opponent A" and "Opponent B" (buildPayload);
+//   3. sends it over an encrypted connection straight to Anthropic's API,
+//      signed with YOUR API key, and reads back a structured answer (ask);
+//   4. forces the answer onto a legal poker move (normalize);
+//   5. estimates what the question cost (costOf).
+//
+// WHERE THE QUESTION GOES
+// Your browser -> https://api.anthropic.com -> Claude -> back to your browser.
+// There's no other server in between. The question is billed to the Claude
+// Console account that owns the API key.
+//
+// WHY IT'S BUILT THIS WAY
+// * A second opinion, never a replacement: the engine's advice is on screen
+//   first, and nothing is played until you press a key.
+// * Speed: Claude only thinks hard on hard spots, obvious spots aren't asked,
+//   and the connection is opened in advance.
+// * Safety: only numbers, cards and fixed labels are sent; the key is kept
+//   apart from your data and never exported; the answer must match a strict
+//   format and is checked before it's shown.
+//
+// This is the ONLY file in the app that uses the internet.
+// ============================================================================
+
+/* Spin Advisor: AI coach (optional, off by default).
  * Asks Claude for a second opinion on the hero's decision. Claude gets the current hand,
  * the math engine's recommendation and numbers, and each opponent's behaviour profile.
  * It keeps the engine's play unless the opponents' observed tendencies justify an exploit.
  *
  * Privacy: when switched on, this sends the hand state and opponent statistics to the
  * Anthropic API with the user's own API key. Player names are replaced by "Opponent A/B";
- * the key is kept in this browser's localStorage only and is never exported.
+ * the key is kept in this browser only (by default only in this tab) and is never exported.
  * The official Anthropic SDK (js/vendor/anthropic-sdk.js) is loaded only when the coach is used. */
 (function (g) {
   'use strict';
   const SA = g.SA || (g.SA = {});
+  // The API key gets its own storage entry, separate from the research data in
+  // store.js. That separation is what guarantees it never ends up in an export.
   const KEY_STORE = 'spinAdvisor.coachKey';
   let cached = { key: '', client: null }; // one API client per key
   const SDK_SRC = 'js/vendor/anthropic-sdk.js';
 
+  // The Claude models you can choose in Setup. Opus is the default because the
+  // coach's value is judgement about people, where the biggest model is best.
   const MODELS = [
     { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 — best judgment' },
     { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 — faster, cheaper' },
     { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 — fastest, cheapest' },
   ];
+  // Fast mode (quicker answers at a higher price) is only offered for these models.
   const FAST_MODELS = ['claude-opus-5-5']; // models with fast mode on the Claude API
   const modelLabel = (id) => (MODELS.find((m) => m.id === id) || { label: id }).label.split(' — ')[0];
 
@@ -26,8 +64,13 @@
   // Where the key is remembered: 'tab' = sessionStorage (forgotten when the tab closes, the default)
   // or 'browser' = localStorage (kept until you press "Forget key"). Never in the research data or exports.
   const MODE_STORE = 'spinAdvisor.coachKeyMode';
+  // Reading storage is wrapped in try/catch because some browsers block storage
+  // (private modes, strict settings). Then the coach just behaves as "no key".
   const getKeyMode = () => { try { return localStorage.getItem(MODE_STORE) || (localStorage.getItem(KEY_STORE) ? 'browser' : 'tab'); } catch (e) { return 'tab'; } };
   const getKey = () => { try { return sessionStorage.getItem(KEY_STORE) || localStorage.getItem(KEY_STORE) || ''; } catch (e) { return ''; } };
+  // Saves (or, with an empty key, forgets) the API key. Both places are cleared
+  // first, so switching between "this tab" and "this browser" never leaves an old
+  // copy behind.
   function setKey(k, mode) {
     mode = mode || getKeyMode();
     try {
@@ -39,6 +82,8 @@
   }
 
   /* ---------- lazy SDK load ---------- */
+  // Anthropic's official SDK (the library that talks to the API) is only loaded
+  // when the coach is first used. People who never use the coach never load it.
   let sdkPromise = null;
   function loadSDK() {
     if (g.AnthropicSDK) return Promise.resolve(g.AnthropicSDK);
@@ -54,12 +99,21 @@
   }
 
   /* ---------- speed: connection warm-up, one client per key ---------- */
+  // Opens the connection to Anthropic's servers in advance, as soon as the coach
+  // is switched on. Setting up a secure connection takes time, so doing it early
+  // makes the first answer arrive sooner.
   function preconnect() {
     if (typeof document === 'undefined' || document.querySelector('link[data-coach-preconnect]')) return;
     const l = document.createElement('link');
     l.rel = 'preconnect'; l.href = 'https://api.anthropic.com'; l.crossOrigin = 'anonymous'; l.dataset.coachPreconnect = '1';
     document.head.appendChild(l);
   }
+  // Reuses one API client per key instead of creating a new one for every
+  // question, which keeps the connection warm.
+  // dangerouslyAllowBrowser: the SDK requires this flag to run inside a web page.
+  // The name is a warning: any script on the same page could read the key. This
+  // app loads no outside scripts, which is why it's acceptable here.
+  // maxRetries 1 and a 45-second timeout: a live game can't wait long.
   function clientFor(Anthropic, key) {
     if (cached.client && cached.key === key) return cached.client;
     cached = { key, client: new Anthropic({ apiKey: key, dangerouslyAllowBrowser: true, maxRetries: 1, timeout: 45 * 1000 }) };
@@ -71,6 +125,13 @@
    *   obvious -> not asked automatically (trash preflop folds, huge preflop edges)
    *   simple  -> effort "low"
    *   hard    -> effort "medium" (close spots, facing a postflop bet, any river decision) */
+  // WHY: asking about every decision would be slow and costly, and most spots
+  // are clear. So the spot is rated from the engine's own numbers first:
+  //   * obvious (a clear fold of a weak hand, or a huge edge): not asked,
+  //     because the coach would almost never change the answer;
+  //   * hard (a close call, facing a bet after the flop, any river decision):
+  //     "medium" effort, so Claude thinks more where reads matter most;
+  //   * simple (everything else): "low" effort, for a quick answer.
   function spotPlan(o) {
     const { street, rec, mode, bb, toCall, heroPct } = o;
     const edgeBB = rec.ev == null ? null : mode === 'icm' ? null : Math.abs(rec.ev) / (bb || 1);
@@ -88,6 +149,11 @@
   }
 
   /* ---------- prompt ---------- */
+  // THE COACH'S STANDING INSTRUCTIONS ("system prompt"), sent with every question.
+  // Main ideas: trust the engine's maths, only change the play when the opponent
+  // data gives a concrete reason, always quote the evidence and its sample size,
+  // treat small samples as weak, and only answer with a legal move.
+  // It contains no personal data.
   const SYSTEM = [
     'You are a poker coach giving a live second opinion in a private 3-max Spin & Go research experiment (friends playing on a test site; the hero types each hand in by hand).',
     'A math engine has already analysed the spot with Nash push/fold ranges, Monte Carlo equity against modelled ranges, exact side pots and ICM. Its numbers are reliable: do not redo them.',
@@ -109,6 +175,10 @@
     '- Plain text only: no markdown, no headings.',
   ].join('\n');
 
+  // The exact shape the answer must have (a JSON schema). The API guarantees the
+  // answer matches it, so the app can read it reliably instead of guessing from
+  // free text. The field is called "explanation", not "reasoning", on purpose:
+  // asking a model to write out its whole reasoning can trigger a refusal.
   const SCHEMA = {
     type: 'object',
     additionalProperties: false,
@@ -131,6 +201,10 @@
   };
 
   /* Build the request payload from the live state. Real names are replaced by labels. */
+  // Builds the question. PRIVACY: real player names are swapped for "Hero",
+  // "Opponent A" and "Opponent B" right here, before anything leaves the
+  // computer. Only numbers, cards, positions and fixed labels are included,
+  // so nothing typed by other people can sneak instructions into the question.
   function buildPayload(o) {
     const { st, table, rec, mode, payouts, multiplier, hands, tracker, handNo } = o;
     const pos = SA.Model.positions(st);
@@ -181,6 +255,8 @@
    * List prices in USD per million tokens (platform.claude.com/docs/en/about-claude/pricing, Dec 2026):
    * [input, 5-minute cache write, cache read, output]. Fast mode doubles every rate. Estimate only:
    * the Console's Cost page is the real bill. */
+  // Used for the cost meter in the coach panel. It's an estimate from the token
+  // counts the API reports; the Console's Cost page is the real bill.
   const PRICES = {
     'claude-opus-5-5': [4, 5, 0.20, 20],
     'claude-sonnet-5-5': [2, 2.5, 0.10, 10],
@@ -191,13 +267,18 @@
     const id = Object.keys(PRICES).find((k) => String(model || '').startsWith(k)) || 'claude-opus-5-5';
     let p = PRICES[id];
     const prompt = (u.input || 0) + (u.cacheWrite || 0) + (u.cacheRead || 0);
+    // Haiku has a higher price tier for very long prompts (over 100,000 tokens).
     if (id === 'claude-haiku-5-5' && prompt > 100000) p = [0.50, 0.625, 0.05, 2.50];
     const m = speed === 'fast' ? 2 : 1;
     return (m * ((u.input || 0) * p[0] + (u.cacheWrite || 0) * p[1] + (u.cacheRead || 0) * p[2] + (u.output || 0) * p[3])) / 1e6;
   }
+  // Reads the token counts the API reports for one answer.
   const usageOf = (r) => (r && r.usage ? { input: r.usage.input_tokens || 0, output: r.usage.output_tokens || 0, cacheWrite: r.usage.cache_creation_input_tokens || 0, cacheRead: r.usage.cache_read_input_tokens || 0 } : null);
 
   /* ---------- call Claude ---------- */
+  // Sends one question and waits for the answer. "signal" lets the app cancel
+  // the question if you act before the answer arrives, so stale advice is never
+  // shown and no time is wasted.
   async function ask(payload, cfg, signal, opt) {
     opt = opt || {};
     const key = getKey();
@@ -209,6 +290,10 @@
     const fast = !!cfg.fast && FAST_MODELS.includes(model);
     const params = {
       model,
+      // max_tokens: upper limit on the answer length (thinking included).
+      // cache_control: lets the API reuse the unchanging part of the question
+      // (the instructions) between questions, which is cheaper and faster.
+      // output_config: how hard to think (effort), and the required answer format.
       max_tokens: 16000,
       cache_control: { type: 'ephemeral' },
       system: SYSTEM,
@@ -218,6 +303,7 @@
     // Server-side refusal fallback (Opus 5.5 / Sonnet 5.5): if the model declines, the API retries on a fallback model.
     if (model !== 'claude-haiku-5-5') { params.betas = ['server-side-fallback-2026-07-01']; params.fallbacks = 'default'; }
     if (fast) params.speed = 'fast'; // up to 2.5x faster output, 2x price (Opus 5.5)
+    // Start the clock: answer times are recorded and shown in Results.
     const t0 = performance.now();
     let res;
     try {
@@ -231,6 +317,8 @@
         res = await client.beta.messages.parse(params, { signal });
       }
     } catch (e) {
+      // Turn technical errors into short messages a player can act on during a game.
+      // A cancelled question (you acted first) is not an error, so it's passed on as is.
       if (e instanceof Anthropic.APIUserAbortError) throw e;
       if (e instanceof Anthropic.AuthenticationError) throw new Error('The API key was rejected (401). Check it in Setup → AI coach.');
       if (e instanceof Anthropic.PermissionDeniedError) throw new Error('This API key has no access to ' + model + ' (403).');
@@ -254,6 +342,10 @@
   }
 
   /* Map the coach's answer onto the table's legal actions. */
+  // SAFETY NET: whatever the coach answers, turn it into a move that is legal
+  // right now. A raise that is too big becomes all-in, too small becomes the
+  // minimum raise, a check facing a bet becomes a call, and it never folds when
+  // checking is free. The coach can't suggest an impossible play.
   function normalize(adv, legal) {
     const a = Object.assign({}, adv);
     let cat = { FOLD: 'fold', CHECK: 'check', CALL: 'call', RAISE: 'raise', ALL_IN: 'allin' }[a.action] || 'fold';

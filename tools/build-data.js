@@ -1,3 +1,26 @@
+// ============================================================================
+// FILE: tools/build-data.js  (precomputes the tables in js/data.js)
+//
+// WHAT THIS FILE IS FOR
+// Some poker maths is far too slow to do while you play, but never changes.
+// This script does it once, offline, and saves the results into js/data.js:
+//   1. how often each of the 169 starting-hand kinds beats each other kind
+//      when all-in before the flop (a 169 x 169 table);
+//   2. the ranking of all 169 kinds from strongest to weakest;
+//   3. the Nash all-in and calling ranges for every stack depth from 1 to
+//      25 big blinds, heads-up and 3-handed.
+//
+// HOW TO RUN IT
+//   node tools/build-data.js 2000
+// The number is how many random deals are used per pair of hand kinds (more is
+// more precise but slower; 2000 takes about 30 seconds). You only need it if
+// you want to change or check how the tables are built.
+//
+// WHY RESULTS ARE REPEATABLE
+// It uses a seeded random number generator, so running it twice with the same
+// settings gives exactly the same tables. That makes the data verifiable.
+// ============================================================================
+
 /* Offline generator for js/data.js
  *   node tools/build-data.js [samplesPerMatchup=2000]
  * 1. 169x169 preflop all-in equity matrix (Monte Carlo, seeded)
@@ -5,13 +28,15 @@
  * 3. Chip-EV push/fold equilibria by fictitious play, stacks 1..25 BB, blinds 0.5/1, no ante:
  *    - heads-up (SB push / BB call) -- also used 3-handed once the BTN folds
  *    - 3-handed: BTN push, SB call vs BTN, BB call vs BTN, BB overcall vs BTN+SB
- *    3-way pot equities use a pairwise approximation (documented in README). */
+ *    3-way pot equities use a pairwise approximation (see HOW-IT-WORKS.md, section 10). */
 'use strict';
 const path = require('path');
 const fs = require('fs');
 require(path.join(__dirname, '..', 'js', 'cards.js'));
 const SA = globalThis.SA;
 
+// A small seeded random number generator ("mulberry32"). Unlike Math.random,
+// the same seed always gives the same sequence, so the output is reproducible.
 const SAMPLES = Number(process.argv[2]) || 2000;
 let seed = 0x9e3779b9;
 function rnd() { // mulberry32
@@ -25,6 +50,9 @@ const N = 169;
 const combos = SA.COMBOS_BY_CLASS;
 const CC = (id) => SA.classCombos(id);
 
+// STEP 1: for every pair of hand kinds, deal random boards many times and
+// record how often the first kind wins (ties count half). Each pair is done once
+// and mirrored, since if A wins 60% against B, B wins 40% against A.
 /* ---- 1. equity matrix ---- */
 console.time('matrix');
 const EQ = Array.from({ length: N }, () => new Float64Array(N));
@@ -54,6 +82,9 @@ for (let i = 0; i < N; i++) {
 }
 console.timeEnd('matrix');
 
+// Card removal: if you hold an ace, an opponent is less likely to hold one.
+// This table counts how many of an opponent's combinations are still possible
+// given your hand, so the averages below weigh each matchup correctly.
 /* card-removal: average number of combos of v compatible with a combo of h */
 const COMPAT = Array.from({ length: N }, () => new Float64Array(N));
 for (let h = 0; h < N; h++) for (let v = 0; v < N; v++) {
@@ -63,6 +94,8 @@ for (let h = 0; h < N; h++) for (let v = 0; v < N; v++) {
   COMPAT[h][v] = s / combos[h].length;
 }
 
+// STEP 2: each hand kind's average equity against a random hand. Sorting by
+// it gives the strength order behind every "top X%" range in the app.
 /* ---- 2. ranking ---- */
 const eqRandom = new Float64Array(N);
 for (let h = 0; h < N; h++) {
@@ -73,6 +106,7 @@ for (let h = 0; h < N; h++) {
 const ranking = Array.from({ length: N }, (_, i) => i).sort((a, b) => eqRandom[b] - eqRandom[a]);
 
 /* helpers over weighted ranges */
+// Equity of hand kind h against a range R, and how much of R is possible given h's cards.
 function vsRange(h, R) { // [equity of h vs R, compatible weight]
   let s = 0, w = 0;
   for (let v = 0; v < N; v++) { const x = R[v] * COMPAT[h][v]; if (x) { s += x * EQ[h][v]; w += x; } }
@@ -80,26 +114,40 @@ function vsRange(h, R) { // [equity of h vs R, compatible weight]
 }
 function totalW(h) { let w = 0; for (let v = 0; v < N; v++) w += COMPAT[h][v]; return w; }
 const TOT = Array.from({ length: N }, (_, h) => totalW(h));
+// The chance that an opponent with range R holds a hand in it, given our cards (used as a calling chance).
 function probIn(h, R) { return vsRange(h, R)[1] / TOT[h]; }
+// Average equity of one whole range against another.
 function rangeVsRange(X, Y) {
   let s = 0, w = 0;
   for (let x = 0; x < N; x++) { if (!X[x]) continue; for (let y = 0; y < N; y++) { const k = X[x] * Y[y] * COMPAT[x][y]; if (k) { s += k * EQ[x][y]; w += k; } } }
   return w ? s / w : 0.5;
 }
 /* 3-way equity of h vs ranges X,Y from pairwise equities a=eq(h,X), b=eq(h,Y), xy=eq(X,Y) */
+// Three-way all-in equity estimated from the three two-way equities. An exact
+// three-way table would be enormous, so this approximation is used for the
+// 3-handed Nash tables. It's documented as a known limitation.
 function eq3(a, b, xy) {
   const ph = a * b, px = (1 - a) * xy, py = (1 - b) * (1 - xy);
   return ph / (ph + px + py);
 }
 const share = (R) => { let s = 0; for (let i = 0; i < N; i++) s += R[i] * CC(i); return s / 1326; };
 const bits = (R) => Array.from(R, (x) => (x >= 0.5 ? '1' : '0')).join('');
+// Updates a running average strategy with the newest best response. Averaging
+// over rounds is the key step of fictitious play: it settles down instead of
+// jumping back and forth between extremes.
 const avgIn = (avg, br, t) => { for (let i = 0; i < N; i++) avg[i] = (avg[i] * t + br[i]) / (t + 1); };
 
+// Stack depths to solve: every half big blind up to 10 BB (where it matters most), then every big blind up to 25.
 const STACKS = [];
 for (let s = 1; s <= 10; s += 0.5) STACKS.push(s);
 for (let s = 11; s <= 25; s++) STACKS.push(s);
 const ITERS = 300;
 
+// STEP 3a, HEADS-UP NASH BY FICTITIOUS PLAY. Start with guesses for the small
+// blind's all-in range (P) and the big blind's calling range (C). Then, 300
+// times: find each player's best answer to the other's average strategy, and
+// add it to their average. The averages converge to the Nash equilibrium,
+// where neither player can do better by changing.
 /* ---- 3a. heads-up ---- */
 console.time('hu');
 const HU = { sbPush: [], bbCall: [], sbPushBits: [], bbCallBits: [] };
@@ -107,9 +155,13 @@ for (const S of STACKS) {
   const P = new Float64Array(N).fill(1), C = new Float64Array(N).fill(0.5);
   for (let t = 1; t <= ITERS; t++) {
     const brC = new Float64Array(N), brP = new Float64Array(N);
+    // Big blind's best answer: call if winning the pot (2S) often enough beats
+    // folding (keeping S - 1, having already posted 1 big blind).
     for (let h = 0; h < N; h++) brC[h] = vsRange(h, P)[0] * 2 * S > S - 1 ? 1 : 0;
     for (let h = 0; h < N; h++) {
       const pc = probIn(h, C), e = vsRange(h, C)[0];
+      // Small blind's best answer: go all-in if (win the blinds when the big blind
+      // folds) + (win the showdown when called) beats folding (keeping S - 0.5).
       brP[h] = (1 - pc) * (S + 1) + pc * e * 2 * S > S - 0.5 ? 1 : 0;
     }
     avgIn(C, brC, t); avgIn(P, brP, t);
@@ -120,6 +172,9 @@ for (const S of STACKS) {
 }
 console.timeEnd('hu');
 
+// STEP 3b, THE SAME FOR THREE PLAYERS: the button's all-in range, the small
+// blind's calling range, the big blind's calling range when the small blind
+// folded, and the big blind's range when both others are already in.
 /* ---- 3b. 3-handed, equal stacks S, chip EV ---- */
 console.time('3h');
 const T3 = { btnPush: [], sbCall: [], bbCall: [], bbOver: [], btnPushBits: [], sbCallBits: [], bbCallBits: [], bbOverBits: [] };
@@ -153,6 +208,7 @@ for (const S of STACKS) {
 }
 console.timeEnd('3h');
 
+// Everything that goes into js/data.js.
 const out = {
   generated: new Date().toISOString().slice(0, 10),
   samplesPerMatchup: SAMPLES,
@@ -162,10 +218,13 @@ const out = {
   hu: HU,
   three: T3,
 };
+// Write js/data.js as one compact line. Note: this replaces the whole file,
+// including the explanation added at its top.
 const js = '/* GENERATED by tools/build-data.js -- do not edit by hand */\n'
   + "(function (g) { 'use strict'; (g.SA = g.SA || {}).DATA = " + JSON.stringify(out) + '; })(typeof window !== \'undefined\' ? window : globalThis);\n';
 fs.writeFileSync(path.join(__dirname, '..', 'js', 'data.js'), js);
 console.log('wrote js/data.js');
+// Print a short summary so the results can be checked against published charts.
 const lbl = (i) => SA.classLabel(i);
 console.log('top 10:', ranking.slice(0, 10).map(lbl).join(' '), ' bottom:', ranking.slice(-5).map(lbl).join(' '));
 for (const s of [3, 5, 8, 10, 15, 20, 25]) {
