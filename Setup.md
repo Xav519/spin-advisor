@@ -30,11 +30,11 @@ How to get Spin Advisor running, from zero to a real test session. For what the 
 ## 2. Get the code
 
 ```bash
-git clone https://github.com/<your-account>/<your-repo>.git
-cd <your-repo>
+git clone https://github.com/Xav519/spin-advisor.git
+cd spin-advisor
 ```
 
-Or download the ZIP from GitHub and extract it.
+Or download the ZIP from [github.com/Xav519/spin-advisor](https://github.com/Xav519/spin-advisor) (*Code → Download ZIP*) and extract it.
 
 ---
 
@@ -53,7 +53,7 @@ python -m http.server 8000
 
 On first launch a **help card** opens. It's a one-page guide to the keys (`?` reopens it).
 
-<!-- SCREENSHOT: docs/screenshots/06-help-card.png — the help card on first launch -->
+![The help card: six steps and every keyboard shortcut](docs/screenshots/06-help-card.png)
 
 ---
 
@@ -61,7 +61,12 @@ On first launch a **help card** opens. It's a one-page guide to the keys (`?` re
 
 Open the **Setup** tab.
 
-<!-- SCREENSHOT: docs/screenshots/07-setup.png — Setup tab: Experiment session, Table defaults, AI coach card -->
+![Setup tab: experiment session, table defaults, advisor model and AI coach settings](docs/screenshots/07-setup.png)
+*The Setup tab, from left to right:*
+* experiment session (subject, condition, start or end a session);
+* table defaults;
+* the advisor model (ICM and push/fold settings);
+* the AI coach card (key, storage, model, thinking, speed).
 
 ### 4.1 Experiment session
 | Field | What to set |
@@ -152,7 +157,10 @@ Skip this section if you only want the maths engine.
 * **After each hand**, check the *Hand logged* bar. If "Followed / Deviated" or the winner is wrong, fix it with one tap.
 * In **control** sessions the player shouldn't see the screen. The operator types, and the advice is hidden anyway.
 
-<!-- SCREENSHOT: docs/screenshots/08-hand-logged.png — the "Hand logged" bar with Followed/Deviated and the decision line -->
+![The Hand logged bar under the coach panel, with Followed AI / Deviated, the pot winner and the decision trail](docs/screenshots/04-turn-all-in.png)
+*Bottom left, the **Hand logged** bar for the previous hand:*
+* **Followed AI / Deviated** and the **pot winner** can be corrected with one tap.
+* The line underneath lists every decision, e.g. `turn: AI BET 55 (⅓ POT) → hero check ✗`.
 
 ---
 
@@ -164,7 +172,7 @@ Skip this section if you only want the maths engine.
    * starts a fresh session;
    * shows a summary with the session's estimated coach cost.
 
-   <!-- SCREENSHOT: docs/screenshots/09-end-session.png — the "Session ended" summary -->
+   ![Session ended: export done, key removed, fresh session, coach cost, and the remaining Console steps](docs/screenshots/09-end-session.png)
 2. **In the Claude Console:**
    * on **API keys**, **Delete** today's key (or let its expiry kill it, but deleting is cleanest);
    * on **Cost / Usage**, check the workspace shows only today's questions, roughly matching the app's estimate.

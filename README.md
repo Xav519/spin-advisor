@@ -8,7 +8,11 @@
 ![No OCR](https://img.shields.io/badge/screen%20reading-none-lightgrey)
 ![MIT licence](https://img.shields.io/badge/licence-MIT-green)
 
-<!-- SCREENSHOT: docs/screenshots/01-live-overview.png — the Live tab mid-hand on a big monitor (guide bar, action box, table, card grid, coach panel) -->
+![Spin Advisor Live tab: guide bar, recommended play with its numbers, AI coach panel, table view and card grid](docs/screenshots/01-live-overview.png)
+*The Live tab on a second monitor. Across the top, the guide bar says what to do next.*
+* **Left:** the engine's play with the numbers behind it, then the AI coach's second opinion.
+* **Centre:** the table.
+* **Right:** the card grid and the action buttons.
 
 > **In one sentence:** Spin Advisor turns "I think I played that well" into a number, by comparing every decision you make with a mathematically grounded recommendation and tracking the results over hundreds of hands.
 
@@ -74,7 +78,10 @@ Everything runs locally and is entered by hand. I can use it in a private test g
 * **Shows results** with proper statistics: Wilson 95% confidence intervals against the 33.3% random baseline, BB/hand per condition, and "followed vs deviated" outcomes.
 * **Exports** JSON (the full data set) and CSV (hands and matches) for Excel, Python or R.
 
-<!-- SCREENSHOT: docs/screenshots/02-decision-details.png — the action box with "Decision details" open (equity, pot odds, EV of each option, Nash line) -->
+![Preflop decision: RAISE 3x with TT at 19 BB, with the Nash line, shove-vs-fold EV and the coach agreeing](docs/screenshots/02-preflop-raise.png)
+*A preflop decision with pocket tens at 19 BB effective.*
+* **The engine:** the Nash reference line says *SB push @19 BB: top 41%, TT is IN*. Shoving would be worth +2.22 BB over folding, but a small raise is chosen to get called by worse hands.
+* **The coach:** it agrees, citing Opponent A's 43% re-raise rate.
 
 ---
 
@@ -110,6 +117,12 @@ flowchart LR
 
 Every formula and threshold is documented in [play.md](play.md).
 
+![Turn decision: PUSH ALL-IN with trips at SPR 0.6, 69% equity against the opponent's betting range](docs/screenshots/04-turn-all-in.png)
+*A postflop decision.*
+* **The spot:** facing a raise on the turn with trips, at a stack-to-pot ratio of 0.6.
+* **The engine:** it narrows the opponent's range from their actions and finds 69% equity, where 23% is needed. It recommends going all-in rather than calling.
+* **Bottom left:** the *Hand logged* bar of the previous hand, marked *Deviated*, with the decision trail underneath.
+
 ### 3.2 Two layers of opponent modelling
 
 | | **Tracker** (`js/tracker.js`) | **Behaviour profiler** (`js/behavior.js`) |
@@ -126,7 +139,12 @@ The two stay independent, so the Results tab can compare "engine only" with "eng
 
 The engine is strong on maths but blind to people. The coach (**Claude Opus 5.5** by default, through Anthropic's official SDK) gets the engine's analysis **plus** each opponent's profile, and answers one question: *given these specific opponents, should you play differently?*
 
-<!-- SCREENSHOT: docs/screenshots/03-coach-panel.png — the purple coach panel with an answer that differs from the engine (summary, explanation, reads, cost meter) -->
+![The AI coach disagreeing with the engine: CHECK instead of BET 55, with its evidence and reads](docs/screenshots/03-coach-differs.png)
+*The coach disagreeing.*
+* **The engine:** it suggests a thin ⅓-pot bet with top pair on a three-club board.
+* **The coach:** it suggests checking instead. Its evidence is that Opponent A raises 36% of the bets they face (11 bets), so a small bet mostly gets called by better hands or check-raised.
+* **How the panel shows it:** the play is flagged *⚠ differs from the engine* with *low confidence*, because the sample is small.
+* **Who decides:** you. `Enter` plays the engine, `Shift+Enter` plays the coach.
 
 * **What it's told:**
   * Keep the engine's play unless the opponent data gives a concrete reason to deviate.
@@ -184,7 +202,14 @@ Full details (which identity calls the API, what leaves the computer, every safe
 | Assisted (engine) | – | – | – | – | – |
 | Assisted + AI coach | – | – | – | – | – |
 
-<!-- SCREENSHOT: docs/screenshots/05-results.png — Results tab with the conditions table, KPIs and the stack chart -->
+![Results tab: match win rate with confidence interval, followed vs deviated, conditions compared, chip-stack chart, hand log and matches](docs/screenshots/05-results.png)
+*The Results tab, shown here with early trial data rather than experiment results. It shows:*
+* the match win rate against the 33.3% baseline, with its 95% confidence interval;
+* hands where the advice was followed vs deviated;
+* the three conditions side by side;
+* the AI coach's agreement rate and cost;
+* chip stacks hand by hand;
+* the full hand log and match list.
 
 ---
 
@@ -260,7 +285,7 @@ Always check the terms of the platform you play on. The responsibility is the us
 
 Built for a **second monitor**: three columns at ≥ 1450 px, two at ≥ 1000 px, one below. **A− / A+** sets the text size, ⛶ goes full screen, and `?` opens the help card. A yellow guide bar always says what to do next.
 
-<!-- SCREENSHOT: docs/screenshots/04-winner-shown-cards.png — the "Who won the pot?" box with shown cards typed in and "Cards say: … Settle by the cards" -->
+<!-- SCREENSHOT: docs/screenshots/08-winner-shown-cards.png — the "Who won the pot?" box with shown cards typed in and "Cards say: … Settle by the cards" -->
 
 | Keys | Does |
 |---|---|
