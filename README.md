@@ -6,6 +6,7 @@
 ![Runs locally](https://img.shields.io/badge/runs-100%25%20in%20the%20browser-2ea44f)
 ![Manual entry](https://img.shields.io/badge/input-manual%20entry%20only-blue)
 ![No OCR](https://img.shields.io/badge/screen%20reading-none-lightgrey)
+![MIT licence](https://img.shields.io/badge/licence-MIT-green)
 
 <!-- SCREENSHOT: docs/screenshots/01-live-overview.png — the Live tab mid-hand on a big monitor (guide bar, action box, table, card grid, coach panel) -->
 
@@ -324,5 +325,7 @@ tools/test-engine.js    engine test suite
 * Built with plain JavaScript, HTML and CSS: no framework, no build step.
 * The AI coach uses the official **Anthropic TypeScript SDK**, bundled in `js/vendor/` under its MIT licence (`js/vendor/anthropic-sdk.LICENSE`).
 * Poker theory: Nash push/fold equilibria (fictitious play), the Malmuth-Harville ICM model, Monte Carlo equity, Wilson score intervals.
+
+**Licence:** [MIT](LICENSE). You may use, copy, modify and share the code, as long as the licence notice stays with it. The software comes with no warranty. The MIT licence covers the code only: it doesn't change the fair-use rules in [section 8](#8-fair-use-not-an-ocr-tool-and-where-it-may-be-used).
 
 *Educational and research project. Not affiliated with any poker site or with Anthropic.*
