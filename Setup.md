@@ -109,7 +109,7 @@ Go to the **Live** tab:
 4. When it's your turn, read the action box. `Enter` plays the engine's advice.
 5. At the end, `N` settles the pot (pick the winner with `1` `2` `3`) and deals the next hand.
 
-The yellow guide bar at the top always says what to do next.
+The guide bar across the top always says what to do next.
 
 ---
 

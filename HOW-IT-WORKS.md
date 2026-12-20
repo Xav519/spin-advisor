@@ -88,7 +88,7 @@ What happens between "Villain 1 raised" and the advice on screen:
 | 2 | The table engine checks the raise is legal and updates stacks, pot and whose turn it is | `table.js` | < 1 ms |
 | 3 | A snapshot of the table becomes the **game state** | `app.js` | < 1 ms |
 | 4 | It's the hero's turn, so the **maths engine** runs: positions, effective stack, opponent ranges, simulated outcomes, best action | `advisor.js` + friends | 5–30 ms |
-| 5 | The action box, numbers and yellow guide bar update. The decision is logged | `app.js` | instant |
+| 5 | The action box, numbers and guide bar update. The decision is logged | `app.js` | instant |
 | 6 | If the coach is on: the app rates the spot (obvious / simple / hard, section 6.5) | `coach.js` `spotPlan()` | instant |
 | 7 | Unless the spot is obvious, the coach question is sent 0.12 s later | `coach.js` `ask()` | — |
 | 8 | Claude answers with structured JSON. The app checks it against the legal moves and shows the purple panel | Anthropic API → `coach.js` | usually a few seconds |

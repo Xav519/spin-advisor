@@ -9,7 +9,7 @@
 ![MIT licence](https://img.shields.io/badge/licence-MIT-green)
 
 ![Spin Advisor during a hand: the recommended play, the reasons behind it, the AI coach's opinion, the table and the card grid](docs/screenshots/01-live-overview.png)
-*Spin Advisor during a hand. The yellow bar at the top always tells you what to do next. Each column has its job:*
+*Spin Advisor during a hand. The guide bar across the top always tells you what to do next. Each column has its job:*
 * **Left:** the recommended play and why, then the AI coach's opinion.
 * **Middle:** the table.
 * **Right:** where you type the cards and actions.
@@ -20,9 +20,9 @@
 
 **Spin Advisor is a poker practice lab.** It's a web page you open next to a game. As the hand happens, you type in the cards and what each player does. In return, it gives you:
 
-1. 🧮 **The best play by the maths**, calculated in a few thousandths of a second, with a plain explanation of *why*.
-2. 🤖 **A second opinion from an AI coach** (Claude), which studies *how your opponents actually play* and tells you if you should adapt.
-3. 📊 **A scoreboard of your decisions.** Every choice is recorded, so you can see whether following the advice really made you win more, or just felt better.
+1. **The best play by the maths**, calculated in a few thousandths of a second, with a plain explanation of *why*.
+2. **A second opinion from an AI coach** (Claude), which studies *how your opponents actually play* and tells you if you should adapt.
+3. **A scoreboard of your decisions.** Every choice is recorded, so you can see whether following the advice really made you win more, or just felt better.
 
 It runs entirely in your browser. There's nothing to install, no account to create, and no data sent anywhere, except to the AI coach when you choose to switch it on.
 
