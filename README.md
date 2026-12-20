@@ -1,356 +1,445 @@
 # Spin Advisor
 
-**A poker decision lab for 3-player Spin & Go.** You type in each hand. A maths engine, plus an optional AI coach, tells you the best play. Every decision is logged, so you can *measure* whether following the advice makes you play better.
+### Can a poker player get better by playing next to a calculator and an AI coach? I built a lab to find out.
 
 ![Vanilla JS](https://img.shields.io/badge/vanilla%20JS-no%20build%20step-f7df1e)
 ![Runs locally](https://img.shields.io/badge/runs-100%25%20in%20the%20browser-2ea44f)
 ![Manual entry](https://img.shields.io/badge/input-manual%20entry%20only-blue)
-![No OCR](https://img.shields.io/badge/screen%20reading-none-lightgrey)
+![No screen reading](https://img.shields.io/badge/screen%20reading-none-lightgrey)
 ![MIT licence](https://img.shields.io/badge/licence-MIT-green)
 
-![Spin Advisor Live tab: guide bar, recommended play with its numbers, AI coach panel, table view and card grid](docs/screenshots/01-live-overview.png)
-*The Live tab on a second monitor. Across the top, the guide bar says what to do next.*
-* **Left:** the engine's play with the numbers behind it, then the AI coach's second opinion.
-* **Centre:** the table.
-* **Right:** the card grid and the action buttons.
+![Spin Advisor during a hand: the recommended play, the reasons behind it, the AI coach's opinion, the table and the card grid](docs/screenshots/01-live-overview.png)
+*Spin Advisor during a hand. The yellow bar at the top always tells you what to do next. Each column has its job:*
+* **Left:** the recommended play and why, then the AI coach's opinion.
+* **Middle:** the table.
+* **Right:** where you type the cards and actions.
 
-> **In one sentence:** Spin Advisor turns "I think I played that well" into a number, by comparing every decision you make with a mathematically grounded recommendation and tracking the results over hundreds of hands.
+---
 
-| | |
+## The short version
+
+**Spin Advisor is a poker practice lab.** It's a web page you open next to a game. As the hand happens, you type in the cards and what each player does. In return, it gives you:
+
+1. 🧮 **The best play by the maths**, calculated in a few thousandths of a second, with a plain explanation of *why*.
+2. 🤖 **A second opinion from an AI coach** (Claude), which studies *how your opponents actually play* and tells you if you should adapt.
+3. 📊 **A scoreboard of your decisions.** Every choice is recorded, so you can see whether following the advice really made you win more, or just felt better.
+
+It runs entirely in your browser. There's nothing to install, no account to create, and no data sent anywhere, except to the AI coach when you choose to switch it on.
+
+> **Main finding from my real tests:** the maths and the coach work, but typing a whole hand by hand is **too slow for the speed of real Spin & Go games**. That makes Spin Advisor a **study and research tool**, not something to play live with. Section 6 explains what happened, and why I deliberately did *not* make it read the screen automatically.
+
+---
+
+## Contents
+
+1. [The idea](#1-the-idea)
+2. [Poker words in 2 minutes](#2-poker-words-in-2-minutes)
+3. [What you see on screen](#3-what-you-see-on-screen)
+4. [How it decides: the maths, explained simply](#4-how-it-decides-the-maths-explained-simply)
+5. [The AI coach: a second pair of eyes on your opponents](#5-the-ai-coach-a-second-pair-of-eyes-on-your-opponents)
+6. [What I learned from real tests](#6-what-i-learned-from-real-tests)
+7. [Why it doesn't read the screen, on purpose](#7-why-it-doesnt-read-the-screen-on-purpose)
+8. [Will it make you money? Honestly: not necessarily](#8-will-it-make-you-money-honestly-not-necessarily)
+9. [Where it's OK to use](#9-where-its-ok-to-use)
+10. [How to train with it: from beginner towards pro](#10-how-to-train-with-it-from-beginner-towards-pro)
+11. [Privacy and security](#11-privacy-and-security)
+12. [Quick keyboard guide](#12-quick-keyboard-guide)
+13. [Under the hood: for developers](#13-under-the-hood-for-developers)
+14. [Limitations, credits and licence](#14-limitations-credits-and-licence)
+
+👉 **To install and run it, see [Setup.md](Setup.md).** It takes 2 minutes without the AI coach.
+
+---
+
+## 1. The idea
+
+**Spin & Go** is poker on fast-forward:
+* **Three players** each pay the same buy-in.
+* **A random prize** is drawn before the game starts: usually 2× the buy-ins, sometimes far more.
+* **The blinds rise every few minutes.** These are compulsory bets that force the action.
+* **The last player standing wins.**
+
+A game often lasts only a few minutes.
+
+Because the chip stacks get short so quickly, most decisions come down to one question: **go all-in, call, or fold?** That's what makes this format special. Much of the correct play can actually be **calculated**, like a chess endgame. Mathematicians have worked out the "unbeatable" all-in strategies, and a computer can simulate thousands of possible outcomes in an instant.
+
+So I wanted to answer three questions **with data instead of gut feeling**:
+
+| Question | How the project answers it |
 |---|---|
-| **What it is** | A single web page. It runs in your browser with no server, no account and no install. |
-| **How you use it** | You type the cards and actions as they happen (keyboard-first, about 1 second per action). |
-| **What it gives you** | One clear recommendation per decision, the numbers behind it, and (optionally) a second opinion from Claude that reads your opponents' habits. |
-| **What it measures** | Win rate against the 33.3% baseline, chips won per hand (BB/hand), how often you followed the advice, and what deviating cost or earned. |
-| **What it is *not*** | Not a bot, not a screen reader (no OCR), not connected to any poker client. It never acts for you. |
+| **1. How far is my play from the mathematically correct play?** | The **maths engine** grades every decision |
+| **2. Does getting advice while playing actually improve results?** | Sessions **with** advice are compared with sessions where the advice is **hidden** |
+| **3. Can an AI that "reads" opponents add something the maths can't?** | Sessions with the **AI coach** are compared with sessions using the maths alone |
+
+It's a bit like a **flight simulator with a black box**: you play, it advises, and it records everything so you can study the results afterwards.
+
+All tests were run in **private games on a test site, with three friends who knew about the tool and agreed to take part.**
 
 ---
 
-## Table of contents
+## 2. Poker words in 2 minutes
 
-1. [Why I built this](#1-why-i-built-this)
-2. [What it does](#2-what-it-does)
-3. [How it works](#3-how-it-works)
-4. [The AI coach](#4-the-ai-coach)
-5. [Testing: how I check it and how I measure players](#5-testing-how-i-check-it-and-how-i-measure-players)
-6. [From beginner to pro level: how to train with it](#6-from-beginner-to-pro-level-how-to-train-with-it)
-7. [Is it profitable? Honestly: not necessarily](#7-is-it-profitable-honestly-not-necessarily)
-8. [Fair use: not an OCR tool, and where it may be used](#8-fair-use-not-an-ocr-tool-and-where-it-may-be-used)
-9. [Privacy and security](#9-privacy-and-security)
-10. [Using it: keyboard and screens](#10-using-it-keyboard-and-screens)
-11. [Project structure and documentation](#11-project-structure-and-documentation)
-12. [Limitations](#12-limitations)
-13. [Credits and licence](#13-credits-and-licence)
+You'll meet these words throughout the documentation and on the screen.
 
-**To install and run it, go to [Setup.md](Setup.md).**
-
----
-
-## 1. Why I built this
-
-Spin & Go is a 3-player, hyper-turbo tournament. Stacks are short, blinds rise every few minutes, and most decisions come down to *shove, call or fold*. That makes it unusual among poker formats: a large part of correct play can be **calculated**. There are push/fold equilibria (Nash ranges), exact all-in equities and prize-equity models (ICM).
-
-I wanted to answer three questions with data rather than opinion:
-
-1. **How far is my play from the mathematically sound play?** Not in general, but decision by decision.
-2. **Does real-time decision support actually improve results**, or does it only feel helpful?
-3. **Can opponent-specific reads**, the thing human pros are good at, add anything on top of the maths?
-
-So I built a tool that is part trainer and part experiment:
-* The **engine** answers question 1.
-* The **assisted vs control** design answers question 2.
-* The **AI coach** is a separate experimental condition that tests question 3.
-
-Everything runs locally and is entered by hand. I can use it in a private test game with friends who agreed to take part, and study the logs afterwards.
+| Word | Plain meaning |
+|---|---|
+| **Blinds / big blind (BB)** | Compulsory bets that rise over time. "BB" is also used as a ruler: a stack of **20 BB** means you have 20 times the big blind |
+| **Stack** | The chips a player has |
+| **Fold · Check · Call · Raise · All-in** | Give up the hand · pass without betting · match the bet · bet more · bet every chip you have (also called a **shove** or **push**) |
+| **Preflop · Flop · Turn · River** | The stages of a hand: before any shared card, then 3 shared cards, a 4th, and a 5th |
+| **Showdown** | The end of a hand, when the remaining players reveal their cards |
+| **Range** | All the hands a player *could* have, judging by how they've played. Nobody knows your exact cards, but your actions narrow them down |
+| **Equity** | Your chance of winning the pot if all the cards were dealt now. For example, 69% |
+| **Pot odds** | The minimum chance of winning you need for a call to pay off in the long run |
+| **EV (expected value)** | What a decision earns *on average* if you made it many times. A decision can be right and still lose this time |
+| **Nash equilibrium** | A strategy so balanced that no opponent can beat it by changing their own play. It's the "safe" baseline |
+| **ICM** | A way to turn chips into **prize money**, when 2nd and 3rd place also get paid. Losing all your chips costs more than doubling them gains |
+| **Monte Carlo simulation** | Dealing out the rest of the hand thousands of times at random, to measure how often each player wins |
+| **Variance** | Luck. In the short run it can hide whether you're playing well or badly |
+| **Rake** | The fee the poker site takes from each game |
 
 ---
 
-## 2. What it does
+## 3. What you see on screen
 
-* **Recommends one play per decision:** fold, check, call, raise to X, or all-in. You get a big coloured action box, a one-line reason, and the full numbers (equity, pot odds, EV of each option in big blinds or % of prize pool).
-* **Models the opponents.** It starts from Nash push/fold ranges and adjusts them to how each opponent actually plays (shoving more or less than Nash, calling wider or tighter).
-* **Handles the hard parts exactly:** side pots, uncalled bets, min-raise rules, heads-up blind rules, button rotation, rising blind levels, busted players.
-* **Logs everything:** each hand, each decision, what the engine said, what the coach said, what you did, and the result.
-* **Compares conditions:**
-  * **Assisted:** engine advice shown.
-  * **Assisted + AI coach:** engine and coach shown.
-  * **Control:** advice hidden from the player but still computed and logged. This shows what the player does *without* help.
-* **Shows results** with proper statistics: Wilson 95% confidence intervals against the 33.3% random baseline, BB/hand per condition, and "followed vs deviated" outcomes.
-* **Exports** JSON (the full data set) and CSV (hands and matches) for Excel, Python or R.
+The app is designed for a **second monitor**, with big, readable text and everything one key away.
 
-![Preflop decision: RAISE 3x with TT at 19 BB, with the Nash line, shove-vs-fold EV and the coach agreeing](docs/screenshots/02-preflop-raise.png)
-*A preflop decision with pocket tens at 19 BB effective.*
-* **The engine:** the Nash reference line says *SB push @19 BB: top 41%, TT is IN*. Shoving would be worth +2.22 BB over folding, but a small raise is chosen to get called by worse hands.
-* **The coach:** it agrees, citing Opponent A's 43% re-raise rate.
+![A preflop decision: raise with pocket tens, the reasons behind it, and the coach agreeing](docs/screenshots/02-preflop-raise.png)
+*A decision before the flop: you hold two tens, worth 19 big blinds.*
+* **Big green box:** the recommended play, **RAISE 3x (60)**, with a one-line reason.
+* **"Why this play":** the numbers behind it.
+  * **Your hand's strength:** tens are among the top 2% of starting hands.
+  * **The "unbeatable" strategy:** it would go all-in here.
+  * **The value:** going all-in would win about 2.2 big blinds more than folding, on average.
+* **Purple box:** the AI coach agrees, and explains that Opponent A rarely folds to raises, so a smaller raise keeps them in the pot with worse hands.
+* **Bottom left:** a summary of the previous hand, showing whether you followed the advice and what happened.
+
+**Reading the big box is easy. The colour tells you the play:**
+
+| Colour | Play |
+|---|---|
+| 🔴 Red | All-in, or call an all-in |
+| 🟢 Green | Raise or bet the amount shown |
+| 🔵 Blue | Call or limp |
+| ⚪ Grey | Check, or fold |
 
 ---
 
-## 3. How it works
+## 4. How it decides: the maths, explained simply
+
+When it's your turn, the engine works through four steps:
 
 ```mermaid
 flowchart LR
-    U([You type cards & actions]) --> T[Table engine<br/>rules, pots, turns]
-    T --> S[Game state]
-    S --> E[Maths engine<br/>Nash ranges · Monte Carlo · ICM]
-    E --> B[Action box<br/>+ numbers]
-    S --> L[(Hand log<br/>browser storage)]
-    L --> TR[Tracker<br/>push/call habits] --> E
-    L --> BP[Behaviour profiler<br/>all habits + shown cards]
-    BP --> C[AI coach<br/>optional]
-    E --> C
-    C -- HTTPS, only on your turn,<br/>names anonymised --> API[(Claude API)]
-    API --> CP[Coach panel<br/>second opinion]
-    B --> R[Results<br/>statistics]
-    CP --> R
+    A["🃏 You type<br/>cards & actions"] --> B["📐 It rebuilds<br/>the exact table:<br/>stacks, pot, whose turn"]
+    B --> C["🔍 It guesses each<br/>opponent's possible<br/>hands (their 'range')"]
+    C --> D["🎲 It plays the hand out<br/>thousands of times<br/>for each option"]
+    D --> E["✅ It recommends<br/>the option that earns<br/>the most on average"]
 ```
 
-### 3.1 The maths engine (always on, offline, about 5–30 ms per decision)
+1. **It rebuilds the table exactly.** Who has how many chips, the size of the pot, who still has to act. The tricky rules are handled for you, like "side pots", which apply when a short stack is all-in.
+2. **It estimates what each opponent might hold.** It starts from the mathematically "unbeatable" (Nash) strategies. Then it adjusts to each player's real habits. Someone who goes all-in twice as often as the theory gets a wider range of hands.
+3. **It simulates.** For each option (fold, call, go all-in…), it deals out the rest of the hand **thousands of times** and counts the chips each player ends up with.
+4. **It converts chips into what actually matters, then picks the best option:**
+   * **Chips**, when only the winner gets paid;
+   * **Prize money**, when 2nd and 3rd also get paid (that's ICM).
+
+All of this takes **about 5 to 30 thousandths of a second**, on your own computer, with no internet.
+
+![A turn decision: go all-in with trips, 69% chance to win against the opponent's likely hands](docs/screenshots/04-turn-all-in.png)
+*Later in a hand: you have three fours and the opponent has just raised.*
+* **What the engine works out:** judging by how the opponent has played, you win about **69%** of the time, while only **23%** is needed to make calling worth it.
+* **The recommendation:** red, **PUSH ALL-IN**.
+
+<details>
+<summary><b>🔬 For the technically curious: the exact methods</b></summary>
 
 | Situation | Method |
 |---|---|
-| **Short stacks (default ≤ 13 BB)** | The engine lists every way the hand can go (everyone folds; one calls; both call), simulates each showdown with **Monte Carlo** (1,500 runs per branch by default), splits **side pots exactly**, and scores each final stack. It recommends shoving or calling only if that beats folding. |
-| **Chip EV mode** (low multipliers, winner-take-all) | Value = your chips. In a winner-take-all game your chance of winning equals your share of the chips, so this is exact. |
-| **ICM mode** (high multipliers, 2nd and 3rd paid) | Value = your share of the prize pool (**Malmuth-Harville ICM**). Busting costs more than doubling up gains, so the engine adds a risk premium. |
-| **Opponent ranges** | They start from **Nash push/fold equilibria** for 1–25 BB, precomputed with fictitious play (`tools/build-data.js`). They're then scaled per player by what they actually do: shove frequency and call-a-shove frequency vs Nash, plus VPIP/PFR. |
-| **Deeper stacks** | Raise-or-fold opening ranges, shove-vs-fold EV, and a realized-equity estimate for calling or limping. |
-| **After the flop** | Opponent ranges are narrowed street by street from their actions (a bet keeps the strongest ~60% of their range, a raise ~35%, a call drops the weakest ~30%; draws count as medium strength). Equity against those ranges is compared with pot odds, stack-to-pot ratio, a realization margin and the ICM risk premium. |
+| **Short stacks** (≤ 13 BB by default) | Lists every way the hand can go (everyone folds, one calls, both call), runs a **Monte Carlo** simulation for each branch (1,500 runs by default), splits **side pots exactly**, and scores each final stack. It shoves or calls only if that beats folding |
+| **Chip EV** (winner-take-all) | Value = your chips. Exact for winner-take-all, because your chance of winning equals your share of all the chips |
+| **ICM** (2nd and 3rd paid) | **Malmuth-Harville ICM** prize equity, plus a risk premium |
+| **Opponent ranges** | **Nash push/fold equilibria** for 1–25 BB, precomputed by fictitious play (`tools/build-data.js`), scaled per player (0.5–2×) by their observed shove/call frequency vs Nash and by their VPIP/PFR |
+| **Deeper stacks** | Standard opening ranges, shove-vs-fold EV, and a realized-equity estimate for calls and limps |
+| **After the flop** | Ranges narrowed street by street (a bet keeps their strongest ~60%, a raise ~35%, a call drops their weakest ~30%). Equity is compared with pot odds, stack-to-pot ratio and a realization margin |
 
-Every formula and threshold is documented in [play.md](play.md).
-
-![Turn decision: PUSH ALL-IN with trips at SPR 0.6, 69% equity against the opponent's betting range](docs/screenshots/04-turn-all-in.png)
-*A postflop decision.*
-* **The spot:** facing a raise on the turn with trips, at a stack-to-pot ratio of 0.6.
-* **The engine:** it narrows the opponent's range from their actions and finds 69% equity, where 23% is needed. It recommends going all-in rather than calling.
-* **Bottom left:** the *Hand logged* bar of the previous hand, marked *Deviated*, with the decision trail underneath.
-
-### 3.2 Two layers of opponent modelling
-
-| | **Tracker** (`js/tracker.js`) | **Behaviour profiler** (`js/behavior.js`) |
-|---|---|---|
-| Feeds | the maths engine | the AI coach |
-| Measures | Preflop push/fold habits vs Nash | Everything: limp / raise / shove when first in, fold / call / re-raise against a raise, c-bet, fold to a bet, aggression, bet sizing, showdown rates, last 8 hands, and **cards shown at showdown** |
-| Effect | Changes the ranges in the maths (0.5–2× Nash) | Evidence the coach can cite ("Opponent A folded to 7 of 9 raises") |
-
-The two stay independent, so the Results tab can compare "engine only" with "engine + coach".
+Every formula and threshold is in **[play.md](play.md)**.
+</details>
 
 ---
 
-## 4. The AI coach
+## 5. The AI coach: a second pair of eyes on your opponents
 
-The engine is strong on maths but blind to people. The coach (**Claude Opus 5.5** by default, through Anthropic's official SDK) gets the engine's analysis **plus** each opponent's profile, and answers one question: *given these specific opponents, should you play differently?*
+The maths engine is precise, but it doesn't know *people*. It can't tell that one opponent bluffs on every last card, or that another never folds once they've put chips in.
 
-![The AI coach disagreeing with the engine: CHECK instead of BET 55, with its evidence and reads](docs/screenshots/03-coach-differs.png)
-*The coach disagreeing.*
-* **The engine:** it suggests a thin ⅓-pot bet with top pair on a three-club board.
-* **The coach:** it suggests checking instead. Its evidence is that Opponent A raises 36% of the bets they face (11 bets), so a small bet mostly gets called by better hands or check-raised.
-* **How the panel shows it:** the play is flagged *⚠ differs from the engine* with *low confidence*, because the sample is small.
-* **Who decides:** you. `Enter` plays the engine, `Shift+Enter` plays the coach.
+That's the coach's job. It's **Claude** (Anthropic's AI model, Opus 5.5 by default). On each of your decisions, it receives:
+* the hand so far (your cards, the shared cards, the stacks and every action);
+* the engine's recommendation and its numbers;
+* **a profile of each opponent**, built from every hand recorded so far:
+  * how often they play a hand;
+  * how often they raise, and how often they give up when someone bets;
+  * how big they usually bet;
+  * **the cards they showed** at the end of past hands, which reveal what their bets really meant.
 
-* **What it's told:**
-  * Keep the engine's play unless the opponent data gives a concrete reason to deviate.
-  * Name the stat and its sample size when deviating.
-  * Treat small samples as weak evidence.
-  * Weigh **shown cards at showdown** above frequency stats.
-* **What comes back:** strict JSON (action, size, agrees with the engine or not, confidence, summary, explanation, one read per opponent). The app then forces the answer onto a **legal** action.
-* **Speed for live play:**
-  * Obvious spots are not asked at all. Simple spots get low thinking effort, and hard spots (close EV, facing a postflop bet, any river decision) get medium.
-  * Fast mode is on by default.
-  * Acting before the answer cancels the question.
-* **Cost:** usually around 1–3 cents per question on Opus 5.5. The panel shows a running estimate for the session.
-* **Privacy:** player names are replaced by *Hero / Opponent A / Opponent B*. Only numbers, cards and fixed labels are sent.
-* **Experimental hygiene:** the coach is its own condition (*assisted + AI coach*). It's never called in control sessions, and no session mixes conditions.
+Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"Here, against this player, do this instead, and here's the evidence."*
 
-Full details (which identity calls the API, what leaves the computer, every safety measure): [HOW-IT-WORKS.md](HOW-IT-WORKS.md).
+![The AI coach disagreeing with the engine: it says check instead of bet, and gives its evidence](docs/screenshots/03-coach-differs.png)
+*The coach disagreeing with the maths.*
+* **The engine says:** make a small bet with your pair.
+* **The coach says:** check instead. Opponent A raises 36% of the time when bet into, so a small bet will mostly get called by better hands, or raised.
+* **Its confidence:** it flags its answer as *low confidence*, because it has only seen 11 such situations.
+* **Your choice:** **Enter** plays the maths, **Shift+Enter** plays the coach.
+
+**The rules it's given:**
+* Stick with the maths unless the opponent data gives a **concrete reason** to change.
+* **Show the evidence:** name the statistic and how many hands it's based on.
+* Treat a few hands as **weak evidence**.
+* Trust **cards seen at showdown** more than percentages.
+
+**Cost:** a few cents per question. The app shows a running total.
+
+**Privacy:** the coach never sees real names. Players become *"Hero"*, *"Opponent A"* and *"Opponent B"*.
+
+<details>
+<summary><b>🔬 For the technically curious: how the coach is wired</b></summary>
+
+* Called through Anthropic's **official SDK**, from the browser, with your own API key.
+* Returns **structured JSON**: action, size, agrees with the engine or not, confidence, summary, explanation, and one read per opponent. The app then forces the answer onto a **legal** action.
+* **Adaptive thinking effort.** Obvious spots aren't asked at all, simple spots get *low* effort, and hard spots (close calls, facing a bet after the flop, the river) get *medium*.
+* **Fast mode** is on by default, with an automatic fallback to standard speed if it's rate-limited.
+* If you act before the answer arrives, the question is **cancelled**.
+* The coach is its own **experimental condition**, never mixed with other sessions, and it's never called in control sessions.
+* Full details (which account is billed, what leaves your computer, every safety measure): **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)**.
+</details>
 
 ---
 
-## 5. Testing: how I check it and how I measure players
+## 6. What I learned from real tests
 
-### 5.1 Is the software right?
+### 6.1 How the tests were set up
 
-| Test | What it checks | How |
+* **Who:** I played real Spin & Go sessions on a private test site, against three friends who knew about the tool and agreed to take part.
+* **Who typed:** I entered every hand into Spin Advisor as it happened.
+* **Three kinds of session:**
+
+| Session type | What the player sees | What it measures |
 |---|---|---|
-| **Engine tests** (22 checks) | Hand evaluator and equities (AA vs KK ≈ 82%, 72o vs random ≈ 35%); side-pot settlement; ICM symmetry and busted players; known push/fold spots (BTN 10 BB ATs shoves, 72o folds; BB QQ calls a shove, 94o folds); postflop basics (top pair calls a c-bet, air folds, a set bets); tracker counting | `node tools/test-engine.js` → `all passed`. Average decision time: about 6 ms for a shove, about 3 ms for an ICM call |
-| **Reference charts** | Heads-up Nash tables match published charts (10 BB: SB shoves ~60%, BB calls ~37%) | `tools/build-data.js` |
-| **End-to-end browser tests** | Full hands entered by keyboard in headless Chrome:<br>• the coach request's model, effort, structured output and anonymisation;<br>• fast mode falling back to standard speed after a rate limit;<br>• cancelling a question when you act first;<br>• the coach being silent in control sessions;<br>• the API key never appearing in saved data or exports;<br>• shown-card parsing and settling the pot by the cards;<br>• the cost meter;<br>• the End-session wrap-up | Automated, with a simulated API (no real calls, no cost) |
-| **Secret audit** | No API keys, tokens, emails or personal paths in the repository | Pattern search before every push |
+| **Control** | No advice (it's still calculated and recorded, just hidden) | How I play on my own: the baseline |
+| **Assisted** | The maths engine's advice | What the maths alone adds |
+| **Assisted + AI coach** | The maths engine *and* the coach | What reading the opponents adds |
 
-### 5.2 Is the player better with it? (the experiment)
+**The scoreboard tracks:**
+* **Win rate:** how often you win a match, against the 33.3% you'd get by pure chance with three players.
+* **Chips won per hand:** a much faster signal than match wins, because every hand counts.
+* **Followed vs ignored:** for each hand, did I follow the advice, and how did it turn out?
+* **Coach vs maths:** when they disagreed, which one was right more often?
 
-**Design:**
-* **Conditions:** the same players play sessions in three conditions: *control* (advice hidden, still logged), *assisted* (engine), and *assisted + AI coach*.
-* **Order:** alternate or counterbalance it, so learning over time isn't mistaken for the effect of the advice.
+![Results tab: win rate with its uncertainty, advice followed vs ignored, the three session types compared, a chart of chips over time, and the hand log](docs/screenshots/05-results.png)
+*The Results tab, shown with early trial data rather than final results. Its parts:*
+* **Top:** the win rate, with a bar showing how uncertain it still is.
+* **Middle:** hands where the advice was followed vs ignored, and the three session types side by side.
+* **Below:** each player's chips hand by hand, and the full hand log.
 
-**Metrics:**
-| Metric | Why |
-|---|---|
-| **Match win rate vs 33.3%**, with a Wilson 95% interval | The headline number. It's only called "significant" when the interval excludes 1/3 |
-| **BB/hand** (chips won per hand, in big blinds) | Uses every hand instead of one bit per match, so it gives a signal much sooner |
-| **Followed vs deviated** | For each hand: did the player do what the advice said, and how did those hands turn out? |
-| **Coach vs engine** | On disagreements, BB/hand when following the coach vs following the engine |
-| **Agreement rate in control sessions** | How close the player's *unaided* decisions are to the engine. It's the cleanest skill measure |
+### 6.2 What worked
 
-**Sample size (the honest part).** Match results are extremely noisy. To detect an improvement from a 33% to a 45% match win rate (α = 0.05, 80% power), you need roughly **130 matches per condition**. A few evenings will give a direction, not proof. That's why BB/hand and agreement rate matter.
+* ✅ **The maths is fast and checked:** about 5 to 30 thousandths of a second per decision, and its all-in charts match published reference charts.
+* ✅ **The advice is easy to read:** a big coloured box with one line of explanation.
+* ✅ **The coach backs up its reads with evidence**, such as how often a player raises and how many hands that's based on, and it says when it's unsure.
+* ✅ **Everything is recorded**, so afterwards you can see exactly which kinds of decisions went wrong.
 
-### 5.3 My results
+### 6.3 The real problem: time ⏱️
 
-<!-- Fill in after the real sessions. Keep the numbers raw and the intervals visible. -->
+**In Spin & Go, time is the most important variable, and manual entry can't keep up.**
 
-| Condition | Sessions | Matches | Win % (95% CI) | BB/hand | Followed the advice |
+The format is hyper-turbo: each player has only a few seconds to act, and the blinds keep rising. In those few seconds, a manual tool asks you to:
+
+1. type every card (yours, then the shared cards);
+2. type **every opponent's action** as it happens;
+3. read the advice;
+4. then click your own decision in the poker game.
+
+In practice:
+* **It was too slow.** I often fell behind the game. The time pressure **affected my own play**: I had less time to think, and sometimes rushed my decisions.
+* **I sometimes missed moves.** When the action was fast, I sometimes forgot to type an opponent's action. Then the tool's picture of the table was wrong, and so was its advice. *Garbage in, garbage out.*
+* **The AI coach adds more waiting.** Its answer takes a few seconds to arrive, on top of the typing, and the decision clock keeps running meanwhile.
+
+### 6.4 My conclusion
+
+> Spin Advisor works as a **lab and a study tool**. It's great for measuring decisions, reviewing hands, learning ranges and testing ideas at a slower pace. But **for real-time play at Spin & Go speed, typing everything by hand is the bottleneck.** In its current form, the project is mostly **theoretical and experimental**.
+
+The first sessions were also far too few to prove anything statistically (see the sample-size note below). The table below will be filled in as more sessions are played.
+
+| Session type | Sessions | Matches | Win % (95% range) | Chips won per hand (BB) | Followed the advice |
 |---|---|---|---|---|---|
 | Control | – | – | – | – | – |
-| Assisted (engine) | – | – | – | – | – |
+| Assisted | – | – | – | – | – |
 | Assisted + AI coach | – | – | – | – | – |
 
-![Results tab: match win rate with confidence interval, followed vs deviated, conditions compared, chip-stack chart, hand log and matches](docs/screenshots/05-results.png)
-*The Results tab, shown here with early trial data rather than experiment results. It shows:*
-* the match win rate against the 33.3% baseline, with its 95% confidence interval;
-* hands where the advice was followed vs deviated;
-* the three conditions side by side;
-* the AI coach's agreement rate and cost;
-* chip stacks hand by hand;
-* the full hand log and match list.
+<details>
+<summary><b>📏 Why so many games are needed (sample size)</b></summary>
+
+Match results are extremely noisy. Proving that a player went from winning 33% of matches to 45% takes roughly **130 matches per session type** (at the usual 95% confidence and 80% statistical power). A few evenings show a *direction*, not a proof. That's why the app also tracks chips won per hand and how often you agree with the maths: they give a signal much sooner.
+</details>
 
 ---
 
-## 6. From beginner to pro level: how to train with it
+## 7. Why it doesn't read the screen, on purpose
 
-No tool makes anyone a professional. What Spin Advisor can do is make the gap **visible and measurable**, which is how deliberate practice works.
+The obvious fix for the speed problem is to let the computer **read the poker table automatically**. Screen-reading software (OCR, "optical character recognition") could capture the cards and bets the moment they appear. With no typing, there'd be no delay and no missed moves.
 
-1. **Baseline (control sessions).** Play with the advice hidden. Your agreement rate with the engine and your BB/hand are your starting point.
-2. **Learn the fundamentals (assisted sessions).** Read *why* for every decision: equity needed vs equity held, the Nash line, ICM pressure. Short-stack Spin & Go is dominated by push/fold, and those ranges can be learned.
-3. **Study your leaks.** Export the hands and filter the ones where you *deviated*. Are they always the same type of decision: calling shoves too wide, limping too often, folding the small blind?
-4. **Add reads (coach sessions).** See when exploiting a specific opponent beats the equilibrium play, and how much evidence that needs.
-5. **Wean off.** Go back to control sessions. Real progress means your **unaided** agreement rate and BB/hand go up. The goal is to need the tool less.
+**I deliberately did not include or publish anything like that.** Here's why:
 
-A useful target: in control sessions, agree with the engine on the clear push/fold spots almost every time. The remaining disagreements should be *intentional* exploits you can justify.
+* **It breaks the rules of poker sites.** Their terms of service and acceptable-use policies forbid software that reads the game and advises you in real time. Accounts get banned and winnings confiscated for it.
+* **It would turn a learning tool into a cheating tool.** Automatic real-time advice gives an unfair edge over players who don't know it's being used. That's fine in my private experiment, where everyone agreed, but not anywhere else.
+* **Publishing it would invite misuse.** Once code is public, anyone can point it at real-money games. I don't want this project to be used that way.
 
----
+So Spin Advisor stays **manual-entry only**:
+* it doesn't read the screen;
+* it doesn't connect to any poker software;
+* it never clicks or bets for you.
 
-## 7. Is it profitable? Honestly: not necessarily
-
-This project is about **learning and measurement**, not a promise of profit. Reasons to be careful:
-
-* **The house takes a cut.** Commercial Spin & Go formats take a fee (rake) from every buy-in. Winning a third of your matches is then a *loss*. With a 7% fee, a winner-take-all player needs 1 ÷ (3 × 0.93) ≈ **35.8%** of matches just to break even.
-* **Extreme variance.** The prize multiplier is random. Most of the prize money sits in rare high multipliers, so results over hundreds of matches are dominated by luck.
-* **The maths is a baseline, not a weapon.** Nash push/fold play is *hard to exploit*, but it isn't the *most profitable* play against any specific opponent. Against strong regulars the edge is small. Against weak players, reads matter more than tables.
-* **Postflop is heuristic.** The engine isn't a solver, so in deep-stacked postflop spots it's a reasonable guide, not the truth.
-* **Small samples lie.** A great week with friends proves very little (see section 5.2). Treat early results as hypotheses.
-* **Friends aren't the online population.** What works against 3 known players may not transfer.
-* **The coach costs money**: a few cents per question, which matters at micro stakes.
-* **Assistance is only allowed in private settings.** On real-money sites, using it during play is prohibited (see section 8). The only "profit" path is studying away from the table, and improving.
-
-**Bottom line:** used well, it can make you a sounder, more self-aware player. It can't beat rake and variance for you.
+The speed limit described in section 6 is the price of keeping it ethical, and I think that's the right trade-off.
 
 ---
 
-## 8. Fair use: not an OCR tool, and where it may be used
+## 8. Will it make you money? Honestly: not necessarily
 
-**What it doesn't do:**
-* It doesn't read your screen. No OCR, no screenshots, no image recognition.
-* It doesn't connect to, inject into, or read data from any poker client or website.
-* It doesn't automate anything. It never clicks, bets or acts for you.
-* Every card and every action is **typed by a person**. The only network traffic is the optional AI coach calling Anthropic's API.
+This project is about **learning and measurement, not a promise of profit.**
 
-This design keeps it out of the category of bots and screen-scraping tools. **But being manual-entry doesn't by itself make real-time use allowed.** Most real-money poker sites forbid any *real-time assistance* while you play, including tools you feed by hand. They typically allow study tools between sessions.
+* **The house always takes its cut.** Poker sites keep a fee (the "rake") from every Spin & Go. With three players and no skill edge, you'd win 1 match in 3 and still **lose money** to the fee. With a 7% fee, you'd need to win about **35.8%** of matches just to break even. The calculation: 1 ÷ (3 × 0.93).
+* **Luck dominates.** The prize multiplier is random, and the big prizes are rare. Hundreds of games can go well or badly by chance alone.
+* **"Unbeatable" isn't "most profitable".** The Nash strategy can't be exploited, but it doesn't squeeze the most out of weak opponents. Against strong players, the edge it gives is small.
+* **After the flop, it's a good guide, not the truth.** That part of the engine uses sensible rules, not a full poker "solver".
+* **A great week proves little.** Small samples lie (see section 6).
+* **Friends aren't strangers.** What works against three people you know may not work online.
+* **The AI coach costs a few cents per question.** That adds up at low stakes.
+* **Using it while playing for real money is against site rules** (see sections 7 and 9). The honest way to profit from it is to **study with it and become a better player**.
 
-| Use | OK? |
+**Bottom line:** used well, it can make you a sounder, more self-aware player. It can't beat the fees and the luck for you.
+
+---
+
+## 9. Where it's OK to use
+
+| Situation | OK? |
 |---|---|
-| Private games and test sites where **every player knows and agrees** (this project's setup) | ✅ |
-| Studying and reviewing hands **after** a session, drills, training | ✅ |
-| Research on decision support with consenting participants | ✅ |
-| Running it **during real-money play** on a commercial poker site | ❌ Not allowed by most sites' terms. Don't. |
+| Private games or test sites where **every player knows and agrees** (this project's setup) | ✅ Yes |
+| Studying and reviewing hands **after** playing, practice drills | ✅ Yes |
+| Research on decision support, with willing participants | ✅ Yes |
+| Using it **while playing for real money** on a poker site | ❌ **No.** Real-time help is against almost every site's rules, even when typed by hand |
 
-Always check the terms of the platform you play on. The responsibility is the user's.
+Always check the rules of the platform you play on. Responsibility lies with the user.
 
 ---
 
-## 9. Privacy and security
+## 10. How to train with it: from beginner towards pro
 
-* **Local by default.** All data stays in your browser's storage until you export it. There's no server, no login and no analytics.
-* **The API key**, if you use the coach:
-  * it's kept **only in the current tab** by default and is forgotten when the tab closes;
-  * it's never written to exports or logs;
-  * *Forget key* and *End session* remove it at once.
-* **Anonymised requests.** The coach receives *Hero / Opponent A / Opponent B*, never real names.
+No tool turns anyone into a professional. What Spin Advisor *can* do is make your mistakes **visible and measurable**. That's the core of deliberate practice.
+
+1. **📍 Find your starting point.** Play a few **control** sessions, with the advice hidden. How often do your decisions match the maths? How many chips do you win per hand? That's your baseline.
+2. **📚 Learn with the explanations on.** In **assisted** sessions, read the *why* behind each play: how strong your hand needs to be, and when going all-in is right. Short-stack poker is mostly about these spots, and they can be learned.
+3. **🔎 Hunt your leaks.** Export your hands and look at the ones where you **ignored** the advice. Are they always the same kind of mistake? Calling all-ins too often, or giving up too easily?
+4. **🧠 Learn to read people.** In **coach** sessions, notice when adapting to a specific opponent beats the textbook play, and how much evidence that takes.
+5. **🎯 Need it less.** Go back to control sessions. Real progress means your **unaided** decisions match the maths more often, and your results improve. **The goal is to stop needing the tool.**
+
+---
+
+## 11. Privacy and security
+
+* **Your data stays on your computer.** Everything is saved in your browser until you export it. There's no server, no login and no tracking.
+* **The AI coach is optional.** When it's on, it receives only cards, numbers and the labels *Hero* / *Opponent A* / *Opponent B*, never real names.
+* **Your API key** (the password for the AI service):
+  * it's kept **only in the open tab** by default and forgotten when you close it;
+  * it's never saved in exports;
+  * one click (**End session**) removes it.
 * **Recommended routine** ([Setup.md](Setup.md#5-ai-coach-setup)):
-  * a dedicated Console workspace with a spend limit;
-  * a fresh key with a 3-hour or 1-day expiry for each session;
-  * **End session** afterwards, then delete the key in the Console.
-* **Repository hygiene.** The repository contains no secrets. `.gitignore` excludes exported data files, which contain real player names.
+  * a separate workspace with a monthly spending cap;
+  * a fresh key that expires after a few hours;
+  * delete the key after each session.
+* **The repository contains no secrets.** Exported data files contain real player names, so they're excluded from GitHub (`.gitignore`).
 
 ---
 
-## 10. Using it: keyboard and screens
+## 12. Quick keyboard guide
 
-Built for a **second monitor**: three columns at ≥ 1450 px, two at ≥ 1000 px, one below. **A− / A+** sets the text size, ⛶ goes full screen, and `?` opens the help card. A yellow guide bar always says what to do next.
+Everything works from the keyboard. A yellow outline always shows **whose turn it is**, and the keys act for that player.
 
-<!-- SCREENSHOT: docs/screenshots/08-winner-shown-cards.png — the "Who won the pot?" box with shown cards typed in and "Cards say: … Settle by the cards" -->
-
-| Keys | Does |
+| Press | To |
 |---|---|
-| `N` | Deal / next hand. If the pot isn't settled yet, asks who won |
-| `A K Q J T 9 … 2`, then `S H D C` | Enter a card (`A` `H` = A♥): hero, then flop, turn, river. Or click the card grid |
-| `F` / `C` / `P` | Fold / check, call or limp / all-in, for the **seat to act** (outlined in yellow) |
-| `R`, `Shift+2…4` | Raise presets (preflop 2–4× BB; postflop ⅓, ½, ⅔ pot) |
-| `Enter` / `Space` | **Follow the engine's** recommendation |
-| `Shift+Enter` / `I` | **Follow the coach** / ask the coach now |
-| `Z` / `Backspace` | Undo the last action / remove the last card |
-| `1` `2` `3` / `S` / `Esc` | Pot winner by seat / split / cancel |
-| `Enter` in the winner box | Settle by the shown cards (side pots exact) |
-| `?` · `-` `=` | Help · text size |
+| `N` | Deal the next hand (or say who won the last one) |
+| `A` `H` | Enter a card: rank, then suit (`A` `H` = Ace of hearts). Or click it in the grid |
+| `F` · `C` · `P` | Fold · check or call · all-in |
+| `R` | Raise (`Shift+2…4` for other sizes) |
+| `Enter` | **Play what the maths recommends** |
+| `Shift+Enter` | **Play what the AI coach recommends** |
+| `Z` | Undo the last action |
+| `1` `2` `3` | Choose who won the pot |
+| `?` | Show the help card |
 
-A typical preflop hand takes a few seconds: `N`, `A` `H` `K` `D`, `F`, `Enter`, `C`.
+![The help card: six steps to play a hand, every shortcut, and how to read the colours](docs/screenshots/06-help-card.png)
 
 ---
 
-## 11. Project structure and documentation
+## 13. Under the hood: for developers
+
+**No framework, no build step, no server.** It's plain HTML, CSS and JavaScript, so you can open `index.html` and it runs, even straight from your disk.
 
 ```
-index.html              the app (open it in a browser)
-css/app.css             layout for 1, 2 or 3 columns
+index.html              the app
+css/app.css             layout (1, 2 or 3 columns depending on screen width)
 js/app.js               controller: input, hand lifecycle, rendering, results, sessions
 js/table.js             poker rules: blinds, turns, legal bets, side pots
-js/cards.js             cards, 7-card evaluator, 169 hand classes, ranges
-js/equity.js            Monte Carlo, side-pot settlement, ICM
-js/model.js             positions and range construction
-js/advisor.js           the decision engine (recommend)
+js/cards.js             cards, fast 7-card hand evaluator, 169 hand classes, ranges
+js/equity.js            Monte Carlo simulation, side-pot settlement, ICM
+js/model.js             positions and range building
+js/advisor.js           the decision engine
 js/data.js              precomputed equity matrix and Nash tables (generated)
-js/tracker.js           opponent push/call factors vs Nash
-js/behavior.js          opponent behaviour profiles for the coach
-js/coach.js             AI coach: prompt, schema, API call, cost estimate
+js/tracker.js           opponent push/call habits vs Nash
+js/behavior.js          opponent behaviour profiles (incl. shown cards) for the coach
+js/coach.js             AI coach: prompt, answer format, API call, cost estimate
 js/store.js             storage, export/import, CSV
-js/chart.js             stack chart in Results
+js/chart.js             chip chart in Results
 js/vendor/              official Anthropic SDK (bundled, MIT licence)
 tools/build-data.js     regenerates js/data.js
 tools/test-engine.js    engine test suite
 ```
 
-| Document | Read it for |
+**How it's checked:**
+
+| Check | What it covers |
 |---|---|
-| **[Setup.md](Setup.md)** | Installing, configuring, the AI coach key, running a real test session, troubleshooting |
-| **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** | The big picture: data flow, the coach's identity and safety, speed design, billing |
-| **[play.md](play.md)** | Every formula, threshold and function of the engine, and how to read the screen |
+| **22 engine tests** (`node tools/test-engine.js`) | Hand strength and win chances (AA vs KK ≈ 82%), side pots, ICM, known all-in spots (e.g. fold 7-2 offsuit, shove A-10 suited at 10 BB), basic after-the-flop play, opponent tracking. About 6 ms per all-in decision |
+| **Reference charts** | Heads-up Nash tables match published charts (10 BB: the small blind shoves ~60%, the big blind calls ~37%) |
+| **Automated browser tests** | Full hands typed in a headless browser:<br>• what the coach receives (anonymised, correct format);<br>• cancelling a question;<br>• no coach in control sessions;<br>• the key never ending up in saved data;<br>• shown cards and settling by the cards;<br>• the cost meter;<br>• the End-session step. These run against a simulated AI, so they cost nothing |
+| **Secret audit** | No keys, tokens, emails or personal paths in the repository or its history |
+
+**Further reading:**
+
+| Document | For |
+|---|---|
+| **[Setup.md](Setup.md)** | Installing, configuring, the AI coach key, running a test session, fixing problems |
+| **[HOW-IT-WORKS.md](HOW-IT-WORKS.md)** | The full picture: data flow, the coach's account and safety, speed, billing |
+| **[play.md](play.md)** | Every formula, threshold and function of the engine |
 
 ---
 
-## 12. Limitations
+## 14. Limitations, credits and licence
 
-* The 3-handed Nash tables assume equal stacks and chip EV, and approximate 3-way all-in equity from pairwise results. Live decisions use the simulated EV against modelled ranges, not the tables alone.
-* Postflop play is rule-based (range narrowing plus equity thresholds), not a game-theory solver.
-* Opponent adjustments need a few dozen hands to mean much.
-* The coach can be wrong. It's a second opinion, and its confidence is the model's own judgment.
-* Manual entry depends on the operator: a mistyped action gives a wrong recommendation. **Undo** (`Z`) exists for that reason.
-* Browser storage holds a few thousand hands comfortably. Export after each session.
+**Limitations:**
+* **Manual entry is the main limit.** It's too slow for real-time Spin & Go, and one missed action makes the advice wrong (see section 6). `Z` (undo) helps fix mistakes.
+* **The 3-player "unbeatable" tables are approximations.** They assume equal stacks, and estimate 3-way all-ins from 2-way results. Live advice relies on the simulations, not on the tables alone.
+* **After the flop, the engine follows sensible rules**, not a full game-theory solver.
+* **Opponent profiles need a few dozen hands** before they mean much.
+* **The AI coach can be wrong.** It's a second opinion, and its confidence is its own estimate.
 
----
+**Credits:**
+* The AI coach uses the official **Anthropic TypeScript SDK**, bundled in `js/vendor/` under its MIT licence.
+* Poker and statistics theory:
+  * Nash push/fold equilibria;
+  * the Malmuth-Harville ICM model;
+  * Monte Carlo simulation;
+  * Wilson confidence intervals.
 
-## 13. Credits and licence
-
-* Built with plain JavaScript, HTML and CSS: no framework, no build step.
-* The AI coach uses the official **Anthropic TypeScript SDK**, bundled in `js/vendor/` under its MIT licence (`js/vendor/anthropic-sdk.LICENSE`).
-* Poker theory: Nash push/fold equilibria (fictitious play), the Malmuth-Harville ICM model, Monte Carlo equity, Wilson score intervals.
-
-**Licence:** [MIT](LICENSE). You may use, copy, modify and share the code, as long as the licence notice stays with it. The software comes with no warranty. The MIT licence covers the code only: it doesn't change the fair-use rules in [section 8](#8-fair-use-not-an-ocr-tool-and-where-it-may-be-used).
+**Licence:** [MIT](LICENSE). You may use, copy, modify and share the code, as long as the licence notice stays with it. It comes with no warranty. The licence covers the code only: it doesn't change the fair-use rules in [section 9](#9-where-its-ok-to-use).
 
 *Educational and research project. Not affiliated with any poker site or with Anthropic.*

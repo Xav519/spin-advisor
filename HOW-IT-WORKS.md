@@ -1,6 +1,8 @@
 # How Spin Advisor works
 
-A map of the whole project: what each part does, how a decision is made, what the AI coach is, which account it uses, what leaves your computer, and how it stays fast enough for a live game.
+A map of the whole project: what each part does, how a decision is made, what the AI coach is, which account it uses, what leaves your computer, and how it tries to stay fast enough for a live game.
+
+> **New to poker or programming?** Start with the [README](README.md). It explains the poker words in two minutes and shows the app with screenshots. This document goes one level deeper; you can skip the code blocks and file names and still follow it.
 
 * **README.md:** the project overview. **Setup.md:** installation, configuration and the session routine.
 * **play.md:** every formula and threshold of the maths engine.
@@ -16,6 +18,10 @@ Spin Advisor is a single web page that runs entirely in your browser. You type i
 2. **The AI coach** (optional, off by default, a few seconds). Claude Opus 5.5 reads the engine's numbers plus each opponent's habits and gives a second opinion, usually "agree", sometimes "exploit this player". It's the only part that uses the internet.
 
 Neither adviser ever acts for you. Every action happens only when you press a key or click.
+
+**An analogy:** the engine is a calculator that knows poker's rules and odds; the coach is an experienced player standing behind you who has watched your opponents all evening. The calculator is always right *about the numbers*; the coach knows *about the people*, but can be wrong.
+
+**The real-world limit:** the engine itself is instant, but *you* are the input. Every card and every action must be typed by hand. In my real tests at Spin & Go speed, that was too slow: it put me under time pressure and I sometimes missed an opponent's move, which made the advice wrong. Reading the screen automatically would fix this, but it's deliberately left out because poker sites forbid it (see README, sections 6 and 7). So the project is mainly a **study and research tool**.
 
 ```
    YOU (keyboard / mouse)

@@ -1,6 +1,9 @@
 # Playing with Spin Advisor — how every function works
 
 This guide explains what each part of the advisor does, how a recommendation is calculated, and how to read what it shows you.
+
+> **Reading tip:** this is the most detailed document. If a poker word is unfamiliar (range, equity, pot odds, ICM…), check the two-minute glossary in [README.md, section 2](README.md#2-poker-words-in-2-minutes) first. Sections 1 to 3 need no maths; sections 4 to 6 explain the formulas.
+
 The thresholds and formulas here are the ones in the code (`js/advisor.js`, `js/model.js`, `js/tracker.js`, `js/equity.js`).
 For installation and configuration, see `Setup.md`; for the project overview and keyboard summary, see `README.md`.
 
@@ -446,6 +449,7 @@ The Results tab adds a line under *Following the AI vs deviating*. The Results t
 * Opponent adjustments need a few dozen hands before they mean much; early in a session, ranges are mostly Nash.
 * Simulation noise means a spot that's within about ±0.1 BB can flip between two answers. Those are genuinely close decisions.
 * The AI coach is a language model: it can misjudge, and its reads are only as good as the sample behind them. Its suggestions aren't simulated. The engine's numbers remain the reference.
+* **The advice is only as good as what you type.** At Spin & Go speed, typing every action by hand is hard to keep up with: in my real tests I sometimes fell behind or missed a move, and the advice for that hand was then wrong. Check the *This hand, step by step* log against the real table, and use `Z` to undo. For relaxed study, replay hands after the session.
 
 ---
 

@@ -1,6 +1,15 @@
 # Setup
 
-How to get Spin Advisor running, from zero to a real test session. For what the app does, see [README.md](README.md).
+How to get Spin Advisor running, from zero to a real test session. For what the app does and why, see [README.md](README.md).
+
+## ⚡ The 2-minute start (no technical knowledge needed)
+
+1. On **[github.com/Xav519/spin-advisor](https://github.com/Xav519/spin-advisor)**, click the green **Code** button, then **Download ZIP**.
+2. **Unzip** the folder anywhere on your computer.
+3. **Double-click `index.html`.** The app opens in your web browser. Nothing to install, no account.
+4. A **help card** appears. Read it, close it, then press **`N`** to deal your first practice hand.
+
+That's all you need for the maths advice. The rest of this page covers fine-tuning, the optional AI coach, and running proper test sessions.
 
 | Step | Time | Needed for |
 |---|---|---|
@@ -18,6 +27,8 @@ How to get Spin Advisor running, from zero to a real test session. For what the 
 
 ## 1. Requirements
 
+*In short: just a web browser.* Everything else is optional.
+
 * **A modern browser:** Chrome, Edge, Firefox or Safari, recent versions.
 * **A second monitor** (recommended). The layout uses three columns from 1450 px wide.
 * **Nothing else** to run the app: no server, no install, no account.
@@ -28,6 +39,8 @@ How to get Spin Advisor running, from zero to a real test session. For what the 
 ---
 
 ## 2. Get the code
+
+*Same as the 2-minute start. If you use git, this is the command-line version:*
 
 ```bash
 git clone https://github.com/Xav519/spin-advisor.git
@@ -40,16 +53,16 @@ Or download the ZIP from [github.com/Xav519/spin-advisor](https://github.com/Xav
 
 ## 3. Open the app
 
-**Option A: double-click `index.html`.** That's it. Everything works from `file://`.
+**Option A: double-click `index.html`.** That's it. Everything works straight from your disk.
 
-**Option B: serve it locally** (recommended if you use the AI coach, see the note below):
+**Option B: serve it locally.** This is recommended if you use the AI coach (see the note below). It needs Python installed. Open a terminal in the folder and run:
 
 ```bash
 python -m http.server 8000
 # then open http://localhost:8000
 ```
 
-> **Why option B for the coach?** When pages are opened as `file://`, some browsers share one storage area between all local HTML files. Serving from `localhost` gives the app its own storage, so no other local page can read it.
+> **Why option B for the coach?** When pages are opened straight from disk (`file://`), some browsers share one storage area between all local HTML files. Serving from `localhost` gives the app its own storage, so no other local page can read it.
 
 On first launch a **help card** opens. It's a one-page guide to the keys (`?` reopens it).
 
@@ -59,7 +72,7 @@ On first launch a **help card** opens. It's a one-page guide to the keys (`?` re
 
 ## 4. First configuration
 
-Open the **Setup** tab.
+*In short: tell the app who's playing, and match the game's chips and blinds.* Open the **Setup** tab.
 
 ![Setup tab: experiment session, table defaults, advisor model and AI coach settings](docs/screenshots/07-setup.png)
 *The Setup tab, from left to right:*
@@ -72,7 +85,7 @@ Open the **Setup** tab.
 | Field | What to set |
 |---|---|
 | **Test subject** | Who is playing as hero in this session, e.g. `Player A` |
-| **Condition** | **Assisted** (engine advice shown), **Assisted + AI coach** (engine and coach), or **Control** (advice hidden from the player, still logged) |
+| **Condition** | The type of session:<br>• **Assisted:** the maths advice is shown.<br>• **Assisted + AI coach:** the maths and the coach are shown.<br>• **Control:** the advice is hidden from the player, but still recorded so it can be compared later. |
 | **Notes** | Anything useful: date, site, multiplier, mood… |
 
 Each session is one condition. *Start new session* begins a fresh one. Switching the coach on or off in a session that already has hands starts a new session automatically, so conditions never mix.
@@ -103,6 +116,14 @@ The yellow guide bar at the top always says what to do next.
 ## 5. AI coach setup
 
 Skip this section if you only want the maths engine.
+
+**Three words to know first:**
+
+| Word | What it is |
+|---|---|
+| **Claude Console** (platform.claude.com) | Anthropic's website for developers. It's where you pay for and manage AI usage. It's separate from the claude.ai chat app |
+| **API key** | A long secret code, like a password, that lets the app ask Claude questions on your account. **Anyone who has it can spend your credits**, so treat it like a password |
+| **Workspace** | A folder inside your Console account. Giving the project its own workspace lets you cap its spending |
 
 ### 5.1 Billing: what to know first
 * Coach calls go to the **Claude API** and are billed to a **Claude Console** organisation (platform.claude.com). That's separate from a claude.ai chat subscription.
@@ -142,6 +163,12 @@ Skip this section if you only want the maths engine.
 
 ## 6. Running a real test session
 
+> **Lesson from my own tests: speed is everything.** Spin & Go gives each player only a few seconds per decision. Typing every card and every opponent action, reading the advice, and then acting in the game was often **too slow**. The time pressure hurt my play, and I sometimes **missed an opponent's move**, which made the advice wrong. These tips help:
+> * **Split the roles.** One person plays; a second person (the operator) types everything into Spin Advisor.
+> * **Practise the keys** on a few dry-run hands first, until typing a hand is automatic.
+> * **Choose a slower pace where you can**, e.g. a private test game with longer timers. Or use the tool to **replay and review hands afterwards**, where time doesn't matter.
+> * **Treat the AI coach as optional in fast spots.** Its answer takes a few seconds to arrive. Act on the maths advice if time is short, and read the coach's opinion afterwards.
+
 ### 6.1 Before playing
 - [ ] Every participant knows the tool is used and agrees. This is a private game or test site, never real-money play on a commercial site.
 - [ ] Setup → **Test subject** and **Condition** set for this session (follow your counterbalanced order).
@@ -151,7 +178,7 @@ Skip this section if you only want the maths engine.
 - [ ] The app is on the second monitor, full screen (⛶), with a comfortable text size (A− / A+).
 
 ### 6.2 During play
-* **Type everything as it happens**, for every player, including folds. The yellow outline shows whose action is next.
+* **Type everything as it happens**, for every player, including folds. The yellow outline shows whose action is next. **One missed action gives wrong advice for the rest of the hand.** If you fall behind, catch up before trusting the box.
 * **Mistyped something?** `Z` undoes the last action, `Backspace` removes the last card, and clicking a card slot replaces that card.
 * **Showdowns:** when someone shows cards, type them in the winner box (`AhKd`). With the full board, `Enter` settles the pot by the cards. This is the best data you can give the coach.
 * **After each hand**, check the *Hand logged* bar. If "Followed / Deviated" or the winner is wrong, fix it with one tap.
@@ -185,6 +212,8 @@ Skip this section if you only want the maths engine.
 
 ## 8. Developer tasks
 
+*Only needed if you want to change the code or check the engine.* These commands need **Node.js**.
+
 ```bash
 node tools/test-engine.js          # 22 engine checks → "all passed"
 node tools/build-data.js 2000      # regenerate js/data.js (~30 s): equity matrix, rankings, Nash tables
@@ -204,6 +233,8 @@ grep -rnE "sk-ant-[A-Za-z0-9_-]{10,}" . --exclude-dir=.git    # must print nothi
 
 ## 9. Troubleshooting
 
+*Something not working? Find the message or symptom below.*
+
 | Symptom | Cause and fix |
 |---|---|
 | **"The API key was rejected (401)"** | The key is wrong, deleted or **expired** (expected with short expiries). Create a new key and save it |
@@ -215,5 +246,6 @@ grep -rnE "sk-ant-[A-Za-z0-9_-]{10,}" . --exclude-dir=.git    # must print nothi
 | **Coach says "obvious spot — not asked"** | Expected: *Skip obvious spots* is on. Press `I` to ask anyway |
 | **The key disappeared** | *Only in this tab* forgets it when the tab closes. That's by design. Paste it again, or choose *In this browser* |
 | **Data gone after clearing the browser** | Everything lives in browser storage. Export after every session and re-import if needed |
-| **Wrong recommendation** | Usually a mistyped action or card. Check the *This hand, step by step* log, then use `Z` to undo |
+| **Wrong recommendation** | Usually a mistyped or **missed** action or card. Check the *This hand, step by step* log against the real table, then use `Z` to undo and re-enter |
+| **Can't keep up with the game** | Expected at Spin & Go speed (see section 6). Split the roles (player and operator), practise, or use the tool for review after playing |
 | **Layout too small or too big** | A− / A+ (or `-` / `=`). The setting is saved |
