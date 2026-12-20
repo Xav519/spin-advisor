@@ -1,0 +1,21 @@
+# Data exported from the app (contains real player names and hand histories)
+spin-advisor-*.json
+spin-hands-*.csv
+spin-matches-*.csv
+exports/
+data/
+
+# Secrets
+.env
+.env.*
+*.key
+*.pem
+
+# Tooling and OS files
+node_modules/
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

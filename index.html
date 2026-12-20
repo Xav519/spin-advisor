@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spin Advisor — research panel</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">Spin Advisor <span class="ver">3-max research panel</span></div>
+  <nav class="tabs" role="tablist">
+    <button data-tab="live" class="active" role="tab">Live</button>
+    <button data-tab="results" role="tab">Results &amp; Comparison</button>
+    <button data-tab="setup" role="tab">Setup</button>
+  </nav>
+  <div class="hdr-tools">
+    <span class="sess" id="sessBadge" title="Current experiment session (change it in Setup)"></span>
+    <div class="seg" id="modeSeg" role="group" aria-label="Payout model">
+      <button data-mode="auto" title="Chip EV below the ICM multiplier threshold, ICM at or above it">Auto</button>
+      <button data-mode="chip" title="Winner-take-all: maximize chips">Chip EV</button>
+      <button data-mode="icm" title="3-way payouts: ICM prize equity">ICM</button>
+    </div>
+    <button id="coachBtn" class="coachbtn" title="AI coach (Claude): a second opinion that reads the opponents. Click to switch on or off.">AI coach <b>Off</b></button>
+    <label class="muted mult" title="Prize multiplier of this Spin">×<input id="multIn" type="number" min="1" step="1"></label>
+    <span class="eff" id="modeEff"></span>
+    <div class="seg" role="group" aria-label="Text size">
+      <button id="zoomOut" title="Smaller text (-)">A−</button><button id="zoomIn" title="Larger text (=)">A+</button>
+    </div>
+    <button id="fsBtn" title="Full screen">⛶</button>
+    <button data-endsess title="End session: download the data, remove the API key from this browser, start a fresh session">End session</button>
+    <button id="keysBtn" class="pill blue" title="How to use + keyboard (?)">? Help</button>
+  </div>
+</header>
+<main>
+  <!-- ================= LIVE ================= -->
+  <section id="tab-live" class="live">
+    <div id="guide" class="guide area-guide" aria-live="polite">
+      <ol class="steps" id="steps"></ol>
+      <div class="g-now" id="guideNow"></div>
+      <div class="g-sub" id="guideSub"></div>
+    </div>
+
+    <div class="area-advice">
+      <div id="banner" class="banner idle" aria-live="assertive">
+        <div class="b-label">NO HAND</div>
+        <div class="b-why">Press N to deal, then type the hole cards.</div>
+        <div class="b-meta"></div>
+      </div>
+      <details class="why card" id="whyBox" open><summary>Why this play — the numbers</summary><dl class="kv" id="recDetails"></dl></details>
+
+      <div class="card coach hidden" id="coachCard" aria-live="polite"></div>
+
+      <div id="logBar" class="card logbar hidden">
+        <div class="card-h"><span id="logTitle">Hand logged</span><button id="logDismiss" title="Dismiss">✕</button></div>
+        <div class="row"><span class="muted">Hero</span>
+          <button class="tog" data-follow="1">Followed AI</button>
+          <button class="tog" data-follow="0">Deviated</button>
+        </div>
+        <div class="row" id="winnerRow"><span class="muted">Pot winner</span></div>
+        <div class="muted" id="logInfo" style="margin-top:6px;font-size:12px"></div>
+      </div>
+
+      <div class="card" id="handLogCard">
+        <div class="card-h"><span>This hand, step by step</span><span class="muted" id="handTag"></span></div>
+        <div id="handLog" class="hlog"></div>
+      </div>
+    </div>
+
+    <div class="area-table">
+      <div class="statline tight">
+        <span>Pot <b id="potView">–</b></span><span>Blinds <b id="blindsView">–</b></span><span>Street <b id="streetView">–</b></span><span>Effective <b id="effView">–</b></span>
+      </div>
+      <div class="felt" id="tableView">
+        <div class="tseat" id="seatV1"></div>
+        <div class="tseat" id="seatV2"></div>
+        <div class="center">
+          <div class="board-lbl">Board</div>
+          <div class="board-slots" id="boardSlots"></div>
+          <div class="potline" id="potLine"></div>
+        </div>
+        <div class="tseat hero" id="seatHero"></div>
+      </div>
+      <p class="muted tiny">Click any card slot to replace that card. The yellow outline marks whose turn it is.</p>
+    </div>
+
+    <div class="area-input">
+      <div class="card tightcard">
+        <div class="card-h"><span>Cards — type rank then suit, or click</span><span class="pend" id="pendHint"></span></div>
+        <div class="picker" id="picker"></div>
+      </div>
+
+      <div class="card tightcard">
+        <div id="toActLine" class="toact"></div>
+        <div class="actbar" id="actBar">
+          <button class="a-fold" data-a="fold" title="Fold (F)">Fold <kbd>F</kbd></button>
+          <button class="a-call" data-a="call" id="callBtn" title="Check / call / limp (C)">Call <kbd>C</kbd></button>
+          <button class="a-allin" data-a="allin" title="All-in (P)">All-in <kbd>P</kbd></button>
+        </div>
+        <div class="presets" id="presets"></div>
+        <div class="row" style="margin-top:6px;gap:6px">
+          <input id="raiseTo" type="number" min="0" step="1" placeholder="to" title="Custom raise-to amount, then Enter">
+          <button id="raiseGo" class="a-raise">Raise to</button>
+          <span style="flex:1"></span>
+          <button id="undoBtn" title="Undo the last action (Z)">Undo <kbd>Z</kbd></button>
+        </div>
+        <div class="row" style="margin-top:8px;gap:6px">
+          <button id="followBtn" class="follow" title="Play the recommended action (Enter)">Follow AI <kbd>↵</kbd></button>
+          <button id="nextBtn" class="primary next" title="Next hand (N)">Next hand <kbd>N</kbd></button>
+        </div>
+        <div id="winnerPrompt" class="winprompt hidden"></div>
+      </div>
+
+      <details class="card" id="tableSetup">
+        <summary class="card-h" style="margin:0">Table setup — stacks, button, level</summary>
+        <div id="stackRows" style="margin-top:8px"></div>
+        <div class="row" style="margin-top:6px">
+          <label class="muted">Level <select id="levelSel"></select></label>
+          <label class="muted"><input type="checkbox" id="levelAuto"> auto by hands/level</label>
+          <button id="newMatchBtn">New match</button>
+        </div>
+        <p class="muted" style="font-size:12px;margin:6px 0 0">Stack and button edits apply from the next deal. Seat 1 is the hero. Names and blind schedule are in Setup.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- ================= RESULTS ================= -->
+  <section id="tab-results" hidden>
+    <div class="row span-all" style="margin-bottom:10px">
+      <label class="muted">Scope <select id="scopeSel">
+        <option value="session">Current session</option>
+        <option value="all">All sessions</option>
+        <option value="assisted">All assisted sessions (engine only)</option>
+        <option value="coach">All assisted + AI coach sessions</option>
+        <option value="control">All control sessions</option>
+      </select></label>
+    </div>
+    <div class="kpis span-all" id="kpis"></div>
+    <div class="card">
+      <div class="card-h"><span>Following the AI vs deviating</span><span class="muted">per hand with a decision</span></div>
+      <div id="followTable"></div>
+      <div id="coachStats" class="muted" style="font-size:12px;margin-top:8px"></div>
+    </div>
+    <div class="card" id="condCard">
+      <div class="card-h"><span>Conditions compared (all sessions)</span></div>
+      <div id="condTable"></div>
+    </div>
+    <div class="card span-all">
+      <div class="card-h"><span>Chip stacks by hand</span>
+        <span class="row"><select id="matchSel"></select><button id="chartTableBtn" title="Show as table">Table</button></span></div>
+      <div class="legend" id="chartLegend"></div>
+      <div id="chartHost"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span>Hand log</span><span class="muted" id="handCount"></span></div>
+      <div class="scroll" id="handTable"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span>Matches</span></div>
+      <div class="scroll" id="matchTable"></div>
+    </div>
+    <div class="card span-all">
+      <div class="card-h"><span>Export / import</span></div>
+      <div class="btnrow">
+        <button id="expJson">Export JSON</button>
+        <button id="expHands">Hands CSV</button>
+        <button id="expMatches">Matches CSV</button>
+        <label class="muted"><button id="impBtn">Import JSON…</button><input id="impFile" type="file" accept=".json,application/json" hidden></label>
+      </div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">Import merges by id, so exports from several machines or sessions can be combined into one data set.</p>
+    </div>
+  </section>
+
+  <!-- ================= SETUP ================= -->
+  <section id="tab-setup" hidden>
+    <div class="card">
+      <div class="card-h"><span>Experiment session</span><span class="muted" id="sessionTag"></span></div>
+      <div class="formgrid">
+        <span>Test subject</span><input id="subjIn" type="text" placeholder="e.g. Player A">
+        <span>Condition</span>
+        <select id="condSel">
+          <option value="assisted">Assisted — engine advice shown</option>
+          <option value="coach">Assisted + AI coach — engine advice and the Claude coach</option>
+          <option value="control">Control — advice hidden, still logged</option>
+        </select>
+        <span>Notes</span><input id="notesIn" type="text" placeholder="optional">
+        <span>Session</span><select id="sessionSel"></select>
+      </div>
+      <div class="btnrow"><button id="newSessionBtn" class="primary">Start new session</button><button data-endsess>End session (export + forget key)</button></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">In <b>control</b> the banner is hidden from the player, but every recommendation is still computed and logged, so assisted and unassisted play can be compared on the same metrics.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>Table defaults</span></div>
+      <div class="formgrid">
+        <span>Seat names</span><input id="namesIn" type="text" placeholder="Hero, Villain 1, Villain 2">
+        <span>Start stack</span><input id="startStackIn" type="number" min="1">
+        <span>Blind levels</span><input id="levelsIn" type="text">
+        <span>Hands / level</span><input id="hplIn" type="number" min="1">
+      </div>
+      <p class="muted" style="font-size:12px">Seat 1 is the hero. Real Spin &amp; Go levels are time-based; set hands-per-level to roughly match your game, or pick the level by hand in Table setup.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>Advisor model</span></div>
+      <div class="formgrid">
+        <span>ICM from multiplier</span><input id="icmFromIn" type="number" min="1">
+        <span>ICM payouts %</span><input id="payoutsIn" type="text" placeholder="80, 10, 10">
+        <span>Push/fold below</span><span><input id="pfIn" type="number" min="5" max="25"> BB effective</span>
+        <span>Simulations</span><span><input id="itIn" type="number" min="300" max="10000" step="100"> per branch</span>
+      </div>
+    </div>
+
+    <div class="card" id="coachSetup">
+      <div class="card-h"><span>AI coach (Claude)</span><span class="muted" id="coachState"></span></div>
+      <p class="muted" style="font-size:12px;margin-top:0">A second opinion from Claude on each hero decision. It sees the hand, the engine's numbers and each opponent's behaviour profile, keeps the engine's play by default, and suggests an exploit when the opponents' tendencies justify one. It never replaces the engine's banner.</p>
+      <div class="formgrid">
+        <span>Coach</span><label><input type="checkbox" id="coachOn"> this session is <b>assisted + AI coach</b> (same as the <b>AI coach</b> button in the header; if the session already has hands, a new session starts)</label>
+        <span>API key</span><span class="row" style="gap:6px"><input id="coachKeyIn" type="password" autocomplete="off" placeholder="sk-ant-…" style="flex:1;min-width:180px"><button id="coachKeySave">Save</button><button id="coachTest">Test</button><button id="coachKeyForget" title="Remove the key from this browser now (research data is kept)">Forget key</button></span>
+        <span>Remember key</span><select id="coachKeyMode"><option value="tab">Only in this tab — forgotten when you close it (safest)</option><option value="browser">In this browser — until you press Forget key</option></select>
+        <span>Model</span><select id="coachModel"></select>
+        <span>Thinking</span><select id="coachEffort"><option value="auto">Auto — low on simple spots, medium on hard ones (recommended)</option><option value="low">Always low — fastest</option><option value="medium">Always medium</option><option value="high">Always high — slowest, not for live play</option></select>
+        <span>Speed</span><label><input type="checkbox" id="coachFast"> fast mode (Opus 5.5: up to 2.5× faster answers at 2× the token price)</label>
+        <span>Obvious spots</span><label><input type="checkbox" id="coachSkip"> don't ask automatically on trash folds and huge preflop edges</label>
+        <span>When to ask</span><label><input type="checkbox" id="coachAuto"> automatically on every hero decision (otherwise press <kbd>I</kbd>)</label>
+      </div>
+      <p class="muted" style="font-size:12px">Get a key at console.anthropic.com → API keys. Usage is billed to that Console account, roughly a few cents or less per question depending on the model. <b>Privacy:</b> when the coach is on, the current hand and opponent statistics are sent to the Anthropic API. Player names are replaced by "Opponent A / B". The key stays in this browser (by default only until you close the tab) and is never included in exports. Use a dedicated key with an expiry and a spend-limited workspace — see HOW-IT-WORKS.md, section 10. The coach is not shown or called in control sessions.</p>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>Opponent tracking</span></div>
+      <div id="oppTable"></div>
+      <div class="btnrow"><button id="resetStats">Reset opponent stats</button></div>
+    </div>
+
+    <div class="card">
+      <div class="card-h"><span>Data</span></div>
+      <p class="muted" style="font-size:12px;margin-top:0">Everything is stored in this browser's localStorage. Nothing is uploaded, except what the AI coach sends to the Anthropic API when you switch it on.</p>
+      <div class="btnrow"><button id="wipeBtn">Delete all data…</button></div>
+    </div>
+  </section>
+</main>
+
+<div id="endModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="endTitle">
+  <div class="modal-box" style="width:min(640px,100%)">
+    <div class="card-h"><span id="endTitle">Session ended</span><button id="endClose" title="Close (Esc)">✕</button></div>
+    <div id="endBody"></div>
+  </div>
+</div>
+<div id="helpModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="modal-box">
+    <div class="card-h"><span id="helpTitle">How to use Spin Advisor</span><button id="helpClose" title="Close (Esc)">✕</button></div>
+    <ol class="howto">
+      <li><b>Deal</b> — press <kbd>N</kbd>. Blinds, button and stacks are handled for you.</li>
+      <li><b>Your cards</b> — type rank then suit: <kbd>A</kbd><kbd>H</kbd> = A♥, <kbd>T</kbd><kbd>S</kbd> = 10♠. Or click them in the grid.</li>
+      <li><b>Log each action</b> as it happens, for whoever is outlined in yellow: <kbd>F</kbd> fold · <kbd>C</kbd> check/call · <kbd>R</kbd> raise · <kbd>P</kbd> all-in.</li>
+      <li><b>Your turn</b> — the big box shows the best play. Press <kbd>↵</kbd> to play it, or choose your own.</li>
+      <li><b>Board</b> — type the flop / turn / river cards when the yellow guide asks.</li>
+      <li><b>Next hand</b> — <kbd>N</kbd>. If there was a showdown, press <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> for the winner (or <kbd>S</kbd> split).</li>
+    </ol>
+    <div class="help-cols">
+      <div>
+        <h4>Keyboard</h4>
+        <div class="keygrid">
+          <span><kbd>A</kbd>…<kbd>2</kbd> <kbd>T</kbd> + <kbd>S</kbd><kbd>H</kbd><kbd>D</kbd><kbd>C</kbd></span><span>enter a card</span>
+          <span><kbd>⌫</kbd></span><span>remove the last card</span>
+          <span><kbd>F</kbd> <kbd>C</kbd> <kbd>P</kbd></span><span>fold · check/call/limp · all-in</span>
+          <span><kbd>R</kbd> <kbd>⇧2</kbd>–<kbd>⇧4</kbd></span><span>raise presets 1–4</span>
+          <span><kbd>↵</kbd> / <kbd>Space</kbd></span><span>follow the engine (your turn)</span>
+          <span><kbd>⇧</kbd><kbd>↵</kbd></span><span>follow the AI coach</span>
+          <span><kbd>I</kbd></span><span>ask the AI coach now</span>
+          <span><kbd>Z</kbd></span><span>undo the last action</span>
+          <span><kbd>N</kbd></span><span>next hand / settle the pot</span>
+          <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> <kbd>S</kbd></span><span>pot winner · split</span>
+          <span><kbd>-</kbd> <kbd>=</kbd></span><span>smaller / larger text</span>
+          <span><kbd>?</kbd> <kbd>Esc</kbd></span><span>open / close this help</span>
+        </div>
+      </div>
+      <div>
+        <h4>Reading the big box</h4>
+        <div class="tones">
+          <span class="t push">PUSH / CALL ALL-IN</span><span>put all your chips in</span>
+          <span class="t raise">RAISE / BET</span><span>bet or raise to the amount shown</span>
+          <span class="t call">CALL / LIMP</span><span>match the current bet</span>
+          <span class="t check">CHECK</span><span>no bet, see the next card</span>
+          <span class="t fold">FOLD</span><span>give up the hand</span>
+        </div>
+        <p class="muted" style="font-size:12px">The line under it gives the reason in numbers. <b>Clear edge</b> = the best play is well ahead. <b>Close spot</b> = the options are within a fraction of a big blind, so either is fine. Full explanation of the maths: <code>play.md</code>.</p>
+      </div>
+    </div>
+    <div class="btnrow" style="justify-content:flex-end"><button class="primary" id="helpOk">Got it</button></div>
+  </div>
+</div>
+
+<script src="js/cards.js"></script>
+<script src="js/data.js"></script>
+<script src="js/equity.js"></script>
+<script src="js/table.js"></script>
+<script src="js/model.js"></script>
+<script src="js/tracker.js"></script>
+<script src="js/advisor.js"></script>
+<script src="js/store.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/behavior.js"></script>
+<script src="js/coach.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

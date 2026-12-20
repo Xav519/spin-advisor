@@ -1,0 +1,211 @@
+# Setup
+
+How to get Spin Advisor running, from zero to a real test session. For what the app does, see [README.md](README.md).
+
+| Step | Time | Needed for |
+|---|---|---|
+| [1. Requirements](#1-requirements) | 1 min | everything |
+| [2. Get the code](#2-get-the-code) | 2 min | everything |
+| [3. Open the app](#3-open-the-app) | 1 min | everything |
+| [4. First configuration](#4-first-configuration) | 5 min | everything |
+| [5. AI coach setup](#5-ai-coach-setup) | 15 min, once | only the coach |
+| [6. Running a real test session](#6-running-a-real-test-session) | — | the experiment |
+| [7. After the session](#7-after-the-session) | 3 min | the experiment |
+| [8. Developer tasks](#8-developer-tasks) | — | changing the code |
+| [9. Troubleshooting](#9-troubleshooting) | — | when something's wrong |
+
+---
+
+## 1. Requirements
+
+* **A modern browser:** Chrome, Edge, Firefox or Safari, recent versions.
+* **A second monitor** (recommended). The layout uses three columns from 1450 px wide.
+* **Nothing else** to run the app: no server, no install, no account.
+* *Optional:* **Node.js 18+**, only to run the tests or regenerate the data tables.
+* *Optional:* **Python 3**, only to serve the app on `http://localhost` (see 3).
+* *Optional:* an **Anthropic Claude Console account**, only for the AI coach (see 5).
+
+---
+
+## 2. Get the code
+
+```bash
+git clone https://github.com/<your-account>/<your-repo>.git
+cd <your-repo>
+```
+
+Or download the ZIP from GitHub and extract it.
+
+---
+
+## 3. Open the app
+
+**Option A: double-click `index.html`.** That's it. Everything works from `file://`.
+
+**Option B: serve it locally** (recommended if you use the AI coach, see the note below):
+
+```bash
+python -m http.server 8000
+# then open http://localhost:8000
+```
+
+> **Why option B for the coach?** When pages are opened as `file://`, some browsers share one storage area between all local HTML files. Serving from `localhost` gives the app its own storage, so no other local page can read it.
+
+On first launch a **help card** opens. It's a one-page guide to the keys (`?` reopens it).
+
+<!-- SCREENSHOT: docs/screenshots/06-help-card.png — the help card on first launch -->
+
+---
+
+## 4. First configuration
+
+Open the **Setup** tab.
+
+<!-- SCREENSHOT: docs/screenshots/07-setup.png — Setup tab: Experiment session, Table defaults, AI coach card -->
+
+### 4.1 Experiment session
+| Field | What to set |
+|---|---|
+| **Test subject** | Who is playing as hero in this session, e.g. `Player A` |
+| **Condition** | **Assisted** (engine advice shown), **Assisted + AI coach** (engine and coach), or **Control** (advice hidden from the player, still logged) |
+| **Notes** | Anything useful: date, site, multiplier, mood… |
+
+Each session is one condition. *Start new session* begins a fresh one. Switching the coach on or off in a session that already has hands starts a new session automatically, so conditions never mix.
+
+### 4.2 Table defaults
+| Setting | Default | Notes |
+|---|---|---|
+| Seat names | `Hero, Villain 1, Villain 2` | Seat 1 is always the hero. Use the opponents' screen names if you like: names stay local and are anonymised for the coach |
+| Start stack | 500 | Chips each player starts with |
+| Blind levels | `10/20, 15/30, 20/40, …` | Comma-separated `SB/BB` |
+| Hands / level | 6 | The blinds go up after this many hands. You can also pin a level by hand |
+| ICM from multiplier · ICM payouts % | ×10 · 80 / 10 / 10 | With the header switch on **Auto**, chip EV is used below this multiplier and ICM from it upward. You can also force *Chip EV* or *ICM* in the header |
+| Push/fold below | 13 BB | Below this, the engine uses full all-in simulation |
+| Simulations | 1,500 | Monte Carlo runs per branch. More is slightly more precise and slightly slower |
+
+### 4.3 Try a hand
+Go to the **Live** tab:
+1. Press `N` to deal. The button and blinds are placed for you.
+2. Type your cards: `A` then `H` gives A♥, then `K` `D` gives K♦.
+3. Enter each player's action as it happens, for the seat outlined in yellow: `F` fold, `C` call or check, `R` raise, `P` all-in.
+4. When it's your turn, read the action box. `Enter` plays the engine's advice.
+5. At the end, `N` settles the pot (pick the winner with `1` `2` `3`) and deals the next hand.
+
+The yellow guide bar at the top always says what to do next.
+
+---
+
+## 5. AI coach setup
+
+Skip this section if you only want the maths engine.
+
+### 5.1 Billing: what to know first
+* Coach calls go to the **Claude API** and are billed to a **Claude Console** organisation (platform.claude.com). That's separate from a claude.ai chat subscription.
+* **Max, Ultra and Team** plans include monthly API credits you can claim. On claude.ai, open *Settings → Billing → API credits* and link your Console organisation. Free, Pro and Enterprise plans include none.
+* Otherwise, buy credits on the Console *Billing* page. The minimum purchase is $5.
+* **Typical cost:** about 1–3 cents per question on Claude Opus 5.5. The coach panel shows a running estimate.
+
+### 5.2 One-time Console setup (recommended)
+1. **Create a workspace** for the project, e.g. "Spin Advisor" (*Settings → Workspaces → Create workspace*).
+2. **Set a monthly spend limit** on it (*Spending → Spend limits → Workspace limits*). Even a leaked key can't spend more than that.
+3. *(Optional)* Turn on an email alert at a spending amount you choose.
+
+### 5.3 Before each session: a fresh key
+1. Open **platform.claude.com/keys/api-keys** and click **Create key**:
+   * **Linked account:** yourself (a personal key);
+   * **Scope:** the Spin Advisor workspace;
+   * **Expiration:** **3 hours** or **1 day**. It then dies on its own, even if you forget it.
+2. Copy the key (it's shown once).
+3. In the app, open **Setup → AI coach**:
+   * paste the key and click **Save**;
+   * leave **Remember key** on *Only in this tab* (the safest option);
+   * click **Test**. It should say *key works · Claude Opus 5.5*. The test call is free.
+4. Set the session's **Condition** to *Assisted + AI coach*, or click **AI coach** in the header.
+
+### 5.4 Coach settings
+| Setting | Recommended | Why |
+|---|---|---|
+| Model | **Claude Opus 5.5** | Best judgment on reads; fast mode available. Sonnet 5.5 is half the price; Haiku 5.5 is cheapest (use it for dry runs) |
+| Thinking | **Auto** | Low effort on simple spots, medium on hard ones (close, facing a bet, river) |
+| Speed (fast mode) | **On** | Up to 2.5× faster answers at 2× the price. It falls back to standard speed if rate limited |
+| Obvious spots (don't ask) | **On** | Trash folds and huge edges aren't asked, which saves time and money |
+| When to ask (automatically) | **On** | It asks on every hero decision. Untick it to ask only with `I` |
+
+**Keep the same model for all coach sessions** in an experiment, so the results compare like with like.
+
+---
+
+## 6. Running a real test session
+
+### 6.1 Before playing
+- [ ] Every participant knows the tool is used and agrees. This is a private game or test site, never real-money play on a commercial site.
+- [ ] Setup → **Test subject** and **Condition** set for this session (follow your counterbalanced order).
+- [ ] Seat names, start stack and blind levels match the game.
+- [ ] Multiplier entered in the header (×), and the payout model correct.
+- [ ] Coach sessions only: a fresh key saved and **Test** passed.
+- [ ] The app is on the second monitor, full screen (⛶), with a comfortable text size (A− / A+).
+
+### 6.2 During play
+* **Type everything as it happens**, for every player, including folds. The yellow outline shows whose action is next.
+* **Mistyped something?** `Z` undoes the last action, `Backspace` removes the last card, and clicking a card slot replaces that card.
+* **Showdowns:** when someone shows cards, type them in the winner box (`AhKd`). With the full board, `Enter` settles the pot by the cards. This is the best data you can give the coach.
+* **After each hand**, check the *Hand logged* bar. If "Followed / Deviated" or the winner is wrong, fix it with one tap.
+* In **control** sessions the player shouldn't see the screen. The operator types, and the advice is hidden anyway.
+
+<!-- SCREENSHOT: docs/screenshots/08-hand-logged.png — the "Hand logged" bar with Followed/Deviated and the decision line -->
+
+---
+
+## 7. After the session
+
+1. Click **End session** (header). In one step it:
+   * downloads the full JSON export (to your Downloads folder);
+   * removes the API key from the browser;
+   * starts a fresh session;
+   * shows a summary with the session's estimated coach cost.
+
+   <!-- SCREENSHOT: docs/screenshots/09-end-session.png — the "Session ended" summary -->
+2. **In the Claude Console:**
+   * on **API keys**, **Delete** today's key (or let its expiry kill it, but deleting is cleanest);
+   * on **Cost / Usage**, check the workspace shows only today's questions, roughly matching the app's estimate.
+3. **Keep the export somewhere safe.** *Results → Import JSON* merges exports from several sessions or machines into one data set, matched by id.
+4. For analysis, use **Results → Hands CSV / Matches CSV**. The CSV columns include the condition, every decision, followed/deviated, the cards shown, and the coach cost.
+
+> **Don't commit exports to GitHub.** They contain real player names. `.gitignore` already excludes the default export file names (`spin-advisor-*.json`, `spin-hands-*.csv`, `spin-matches-*.csv`).
+
+---
+
+## 8. Developer tasks
+
+```bash
+node tools/test-engine.js          # 22 engine checks → "all passed"
+node tools/build-data.js 2000      # regenerate js/data.js (~30 s): equity matrix, rankings, Nash tables
+```
+
+* No build step: edit a file and reload the page.
+* All scripts are classic `<script>` files sharing one `SA` namespace, so it works from `file://`.
+* The Anthropic SDK is bundled once into `js/vendor/anthropic-sdk.js` and loaded only when the coach is used.
+
+**Before pushing to GitHub:**
+```bash
+git status                                    # no exports, no .env files listed
+grep -rnE "sk-ant-[A-Za-z0-9_-]{10,}" . --exclude-dir=.git    # must print nothing
+```
+
+---
+
+## 9. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| **"The API key was rejected (401)"** | The key is wrong, deleted or **expired** (expected with short expiries). Create a new key and save it |
+| **"No access to the model (403)"** | The key's workspace or role can't use that model. Check the key's scope and your workspace role |
+| **"Rate limited (429)"** | Too many requests per minute for your tier. Wait a moment and press `I`. Fast-mode limits fall back to standard speed automatically |
+| **"Your credit balance is too low"** | The Console organisation has no credits. Buy some, or claim plan credits (5.1) |
+| **"No answer within 45 s"** | Slow network or API load. Play on and press `I` to retry |
+| **Coach panel not visible** | The session isn't *Assisted + AI coach* (click **AI coach** in the header), or it's a control session |
+| **Coach says "obvious spot — not asked"** | Expected: *Skip obvious spots* is on. Press `I` to ask anyway |
+| **The key disappeared** | *Only in this tab* forgets it when the tab closes. That's by design. Paste it again, or choose *In this browser* |
+| **Data gone after clearing the browser** | Everything lives in browser storage. Export after every session and re-import if needed |
+| **Wrong recommendation** | Usually a mistyped action or card. Check the *This hand, step by step* log, then use `Z` to undo |
+| **Layout too small or too big** | A− / A+ (or `-` / `=`). The setting is saved |
