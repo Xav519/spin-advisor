@@ -97,7 +97,7 @@ The ideas behind the advice (ranges, equity, pot odds, EV, Nash, ICM and more) a
 
 ## 3. The key ideas, explained simply
 
-You don't need to know poker to follow this. Each idea gets one plain sentence, an everyday example, then a short poker example. The exact rules the app applies are in [HOW-IT-WORKS.md](HOW-IT-WORKS.md#2-the-key-ideas-explained-simply).
+You don't need to know poker to follow this. Each idea gets one plain sentence, an everyday example, then a short poker example. The exact rules the app applies are in [HOW-IT-WORKS.md](HOW-IT-WORKS.md#2-the-key-ideas-how-the-app-uses-them).
 
 ### 3.1 Guessing the cards you can't see
 

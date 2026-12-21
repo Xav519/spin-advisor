@@ -10,14 +10,14 @@ This document explains everything under the hood:
 
 **How to read it.** Each idea is first explained in **plain words**, often with a small example. The exact rules and numbers follow, in tables, for readers who want them. You can skip the tables, file names and code names and still understand how it works.
 
-> New to poker? The two-minute glossary in the [README](README.md#2-poker-words-in-2-minutes) explains the basic words (blinds, fold, call, raise, all-in, flop, turn, river). This guide explains everything else.
+> New to poker? The README explains the [basic words](README.md#2-poker-words-in-2-minutes) (blinds, fold, call, raise, all-in, flop, turn, river) and the [key ideas, with everyday examples](README.md#3-the-key-ideas-explained-simply). This guide explains how the app uses them, and everything else.
 
 ---
 
 ## Contents
 
 1. [The big picture](#1-the-big-picture)
-2. [The key ideas, explained simply](#2-the-key-ideas-explained-simply)
+2. [The key ideas: how the app uses them](#2-the-key-ideas-how-the-app-uses-them)
 3. [The life of one decision](#3-the-life-of-one-decision)
 4. [The maths engine, step by step](#4-the-maths-engine-step-by-step)
 5. [Reading the screen](#5-reading-the-screen)
@@ -62,13 +62,13 @@ flowchart TB
     API -- "structured answer" --> PANEL[Purple coach panel]
 ```
 
-**The real-world limit.** The engine is instant, but *you* are its input: every card and every action must be typed by hand. In my real tests at Spin & Go speed, that was too slow. It put me under time pressure, and I sometimes missed an opponent's move, which made the advice for that hand wrong. Reading the screen automatically would remove the typing, but it's deliberately left out, because poker sites forbid it (README, sections 7 and 8). So Spin Advisor is mainly a **study and research tool**.
+**The real-world limit.** Every card and every action is typed by hand, which proved too slow at Spin & Go speed. What happened in the tests, and why the app deliberately doesn't read the screen: [README, sections 7 and 8](README.md#7-what-i-learned-from-real-tests).
 
 ---
 
-## 2. The key ideas, explained simply
+## 2. The key ideas: how the app uses them
 
-Every concept the program uses, in plain words. Later sections refer back here.
+Each idea is explained in plain words, with everyday examples, in the [README, section 3](README.md#3-the-key-ideas-explained-simply). This section adds only what the app does with each one. Later sections refer back here.
 
 ### 2.1 Hand strength and "top X%"
 
@@ -78,73 +78,58 @@ Every concept the program uses, in plain words. Later sections refer back here.
 
 *`s` = suited (both cards the same suit), `o` = offsuit.*
 
-### 2.2 Ranges: thinking in groups of hands
+### 2.2 Ranges
 
-* **In plain words.** You never know an opponent's exact cards. But their actions tell a story. Someone who goes all-in at the first opportunity with 10 big blinds probably holds one of the better third of hands. That group of likely hands is their **range**.
-* **How the app uses it.** Each opponent gets a range, written as "top X%". It starts from what theory says a sensible player would do (section 2.8), then is adjusted to what this opponent actually does (section 4.4). Every action narrows it: a raise removes the weak hands, a check removes many strong ones.
+* Each opponent gets a range, written as "top X%". It starts from what theory says a sensible player would do (section 2.8), then is adjusted to what this opponent actually does (sections 4.3 and 4.4).
+* Every action narrows it: a raise removes the weak hands, a check removes many strong ones (sections 4.2 and 4.8).
 
-### 2.3 Equity: your share of the pot
+### 2.3 Equity
 
-* **In plain words.** **Equity** is how often you'd win the pot if all the remaining cards were dealt out now, with ties counted as half (or a third) of a win.
-* **Example.** Two aces against two kings, all-in before the flop: the aces win about **82%** of the time. That's their equity.
-* **Against a range.** Your equity against a *range* is your average result against every hand in that range, each weighted by how likely it is.
+* Ties count as half (or a third) of a win.
+* Against a *range*, your equity is your average result against every hand in it, each weighted by how likely it is. The app gets it by simulation (section 2.4).
 
-### 2.4 Monte Carlo simulation: dealing it out thousands of times
+### 2.4 Monte Carlo simulation
 
-* **In plain words.** Calculating equity exactly against a whole range would take too long. So the app does what a patient person with a deck of cards would do: it **deals the rest of the hand at random, many times, and counts how often each player wins**. This is called a **Monte Carlo simulation**, after the casino.
 * **How many times.** 1,500 deals per situation by default. That takes milliseconds, and the result is accurate to about ±1.3%. More deals make it steadier but slower (*Simulations* in Setup).
 * **Details.** Each deal gives each opponent a random hand *from their range* (never a card already seen on the table), completes the board, and scores everyone with the evaluator.
 
-### 2.5 Pot odds: the price of a call
+### 2.5 Pot odds
 
-* **In plain words.** **Pot odds** tell you the minimum equity you need for a call to pay off in the long run.
 * **Formula:** needed equity = amount to call ÷ (pot after you call).
-* **Example.** The pot is 100 and an opponent bets 50. The pot is now 150, and calling costs 50. You need 50 ÷ (150 + 50) = **25%**. If your equity is above 25%, calling wins money over time; below it, folding is better.
+* The app shows it in *Why this play*. After the flop, it adds a safety margin before advising a call (section 4.8).
 
 ### 2.6 Expected value (EV) and the "big blind" ruler
 
-* **In plain words.** **Expected value** is what a decision earns *on average* if you could repeat it many times. A good decision can still lose this time; EV is about the long run.
-* **Example.** A play that wins 30 chips 40% of the time and loses 10 chips 60% of the time has EV = 0.4 × 30 − 0.6 × 10 = **+6 chips**.
-* **The ruler.** Chips mean little on their own, because the blinds keep rising. So the app measures in **big blinds (BB)**: "+1.4 BB" means the play earns 1.4 big blinds more, on average, than the alternative. In prize-money mode it measures in **% of the prize pool** instead (section 2.9).
+* The app reports each option as a difference from the alternative: "**+1.4 BB**" means the play earns 1.4 big blinds more, on average, than the alternative.
+* In prize-money mode it measures in **% of the prize pool** instead (section 2.9).
 
-### 2.7 Effective stack and SPR: how deep the game is
+### 2.7 Effective stack and SPR
 
-* **Effective stack.** What actually matters is the most you can win or lose in a hand. That's the **smaller** of your stack and the biggest opponent's stack. If you have 500 chips and your opponents have 300 and 200, you can only ever lose 300 in this hand. The app counts it from the start of the hand, in big blinds.
-* **SPR (stack-to-pot ratio).** Your chips left ÷ the size of the pot. A **low SPR** (about 1 to 2 or less) means you've already put in so much, relative to what's left, that you're close to **committed**: folding a decent hand would waste too much.
+* **Effective stack:** the **smaller** of your stack and the biggest opponent's stack. The app counts it from the start of the hand, in big blinds.
+* **SPR:** your chips left ÷ the size of the pot. A **low SPR** (about 1 to 2 or less) means you're close to **committed**, and the after-the-flop rules lean towards all-in (section 4.8).
 
-### 2.8 Nash equilibrium and push/fold: the "unbeatable" baseline
+### 2.8 Nash equilibrium and push/fold
 
-* **In plain words.** With short stacks, poker simplifies to **go all-in or fold** ("push/fold"). For that simplified game, mathematicians can work out a **Nash equilibrium**: a pair of strategies where neither player can gain by changing theirs. If you follow it, no opponent can beat you by adjusting to you. It's a safe baseline, not the most profitable play against a specific person.
-* **How the app computed it: fictitious play.** Two simulated players start with some strategy. Then, again and again, each one switches to the best answer to the other's *average* past strategy. After 300 rounds they settle on the equilibrium. This ran once, offline (`tools/build-data.js`), for stacks from 1 to 25 BB, and the results are stored in the app.
-* **Example at 10 BB, heads-up:** the small blind goes all-in with its top 60% of hands, and the big blind calls with its top 37%.
+* **Push/fold.** With short stacks, poker simplifies to **go all-in or fold**. The app's Nash tables cover that simplified game, for stacks from 1 to 25 BB (section 4.1). They're a safe baseline, not the most profitable play against a specific person.
+* **How the app computed them: fictitious play.** Two simulated players start with some strategy. Then, again and again, each one switches to the best answer to the other's *average* past strategy. After 300 rounds they settle on the equilibrium. This ran once, offline (`tools/build-data.js`), and the results are stored in the app.
 
 ### 2.9 Chips or prize money? Chip EV vs ICM
 
-* **In plain words.** In a winner-take-all game, your chance of winning equals your share of all the chips. So **more chips = proportionally more money**, and the app simply maximises chips. This is **Chip EV**.
-* **When 2nd and 3rd also get paid, that's no longer true.** Doubling your chips doesn't double your prize, but losing them all drops you to last place. The **ICM** (Independent Chip Model, Malmuth-Harville version) converts chip stacks into each player's expected share of the prize money:
+* **Chip EV.** In a winner-take-all game, your chance of winning equals your share of all the chips, so the app simply maximises chips.
+* **ICM** (Independent Chip Model, Malmuth-Harville version). When 2nd and 3rd also get paid, the app converts chip stacks into each player's expected share of the prize money:
   * your chance of finishing 1st = your share of the chips;
   * your chance of 2nd = the same reasoning among the remaining players, once someone else wins, and so on;
   * busted players take the last places.
-* **Example** (computed with the app's own ICM function). Three players with 500 chips each, prizes split 50 / 30 / 20. Each player is worth 33.3% of the prize pool.
-
-  | You go all-in for 500 against one opponent… | Your new value | Change |
-  |---|---|---|
-  | …and win (1,000 chips, the opponent is out in 3rd) | 43.3% | **+10.0** |
-  | …and lose (you're out in 3rd) | 20.0% | **−13.3** |
-
-  Losing costs more than winning gains. So under ICM you need about **57%** equity to call that all-in, not 50%. That extra requirement is the **ICM risk premium**. With the app's default split (80 / 10 / 10), 2nd and 3rd pay the same, and the premium is almost zero.
+* **The risk premium.** The README's worked example (50 / 30 / 20, needing about 57% instead of 50%) was computed with the app's own ICM function. The exact formula the engine uses is in section 4.8. With the app's default split (80 / 10 / 10), 2nd and 3rd pay the same, and the premium is almost zero.
 * **Which one the app uses.** In *Auto* mode: Chip EV for small prize multipliers (winner-take-all), ICM from the multiplier set in *ICM from multiplier* (default ×10). You can also force either one in the header.
 
 ### 2.10 Side pots
 
-* **In plain words.** You can only win, from each opponent, as much as you put in yourself.
-* **Example.** You go all-in for 200. Two opponents with 500 each both call and keep betting until they're all-in too. The **main pot** is 200 × 3 = 600, and all three can win it. The **side pot** is 300 × 2 = 600, and only the two opponents can win it.
 * **How the app does it.** It splits the chips in layers. Each layer goes to the best hand among the players who paid into it; ties split the layer. Bets that nobody called are returned first.
 
 ### 2.11 Realised equity
 
-* **In plain words.** If you just call and the hand continues, you won't always get to see all the cards for free: you may face more bets and have to fold. So you only "realise" part of your equity.
-* **How the app uses it.** For calls that aren't all-in, it assumes you realise 75% to 85% of your equity (section 4.8).
+* **How the app uses it.** For calls that aren't all-in, it assumes you realise 75% to 85% of your equity (section 4.6).
 
 ---
 
@@ -689,11 +674,7 @@ Everything is saved in your browser's storage, on this computer only.
 
 ### 8.1 The three conditions
 
-| Condition | What the player sees | What comparing it shows |
-|---|---|---|
-| **Control** | No advice (still calculated and recorded) | The player's own level: the baseline |
-| **Assisted** | The maths engine's advice | Control vs assisted: does advice help at all? |
-| **Assisted + AI coach** | The engine and the coach | Assisted vs coach: what does reading opponents add? |
+Control, assisted, and assisted + AI coach: what the player sees in each, and what comparing them shows, is in the [README, section 7.1](README.md#71-how-the-tests-were-set-up). The app records the condition with every session, and never mixes two conditions in one session.
 
 ### 8.2 The metrics
 
@@ -707,13 +688,12 @@ Everything is saved in your browser's storage, on this computer only.
 | **Coach line** | How many decisions the coach answered and its median answer time, how often it agreed with the engine, how often you followed it when they disagreed, BB per hand when following the coach vs the engine, and the estimated cost |
 | **Chip-stack chart** | Every player's stack after each hand of a match. Bands show blind levels; hover for exact values |
 
-### 8.3 Why "40% win rate" might mean nothing yet
+### 8.3 How the app judges a win rate
 
-**In plain words:** with few matches, luck dominates. A confidence interval shows how much.
+Luck dominates small samples: the plain explanation is in the [README, section 3.6](README.md#36-fair-splits-and-luck), and how many matches a real test needs is in [section 7.4](README.md#74-my-conclusion).
 
-**Example.** You win 10 of 25 matches: **40%**. That sounds better than 33.3%. But the 95% confidence interval (the **Wilson** method, which the app uses) runs from **23.4% to 59.3%**. The true win rate could easily be below 33.3%, so this result proves nothing yet. The app marks a result **"significant"** only when the whole interval sits above (or below) 33.3%.
-
-Detecting a real improvement from 33% to 45% takes roughly **130 matches per condition**. That's why BB per hand, and how often unaided decisions agree with the engine, matter: they show a direction much sooner.
+* **The method.** The app computes the 95% confidence interval (the range the true win rate very likely lies in) with the **Wilson** method. For 10 wins in 25 matches, it runs from **23.4% to 59.3%**.
+* **"Significant".** The app marks a result as significant only when the whole interval sits above (or below) 33.3%. In the example above it doesn't, so the 40% proves nothing yet.
 
 ---
 
@@ -779,12 +759,14 @@ Detecting a real improvement from 33% to 45% takes roughly **130 matches per con
 
 ## 10. Limits to keep in mind
 
-* **The advice is only as good as what you type.** At Spin & Go speed, typing every action is hard to keep up with: in my real tests I sometimes fell behind or missed a move, and the advice for that hand was then wrong. Check *This hand, step by step* against the real table, and use `Z` to undo. For relaxed study, replay hands after the session.
-* **The 3-player Nash tables are approximations.** They assume equal stacks and Chip EV, and estimate 3-way all-ins from 2-way results. They're a starting point for ranges; live advice comes from the simulations.
-* **After the flop, the engine follows rules**, not a full game-theory solver. It doesn't plan bluffs or multi-street lines.
-* **Opponent adjustments need a few dozen hands** before they mean much. Early in a session, ranges are mostly Nash.
-* **Simulation noise:** a spot within about ±0.1 BB can flip between two answers. Those are genuinely close decisions.
-* **The AI coach can be wrong.** It's a language model, its reads are only as good as the sample behind them, and its suggestions aren't simulated. The engine's numbers remain the reference.
+The main limits (manual entry, approximate 3-player tables, rule-based play after the flop, opponent profiles that need time, a coach that can be wrong) are listed in the [README, section 15](README.md#15-limitations-credits-and-licence). The technical details behind them:
+
+* **Missed or mistyped actions.** Check *This hand, step by step* against the real table, and use `Z` to undo. For relaxed study, replay hands after the session.
+* **The 3-player Nash tables.** They assume equal stacks and Chip EV, and estimate 3-way all-ins from 2-way results. They're a starting point for ranges; live advice comes from the simulations.
+* **After the flop.** The engine follows the rules of section 4.8, not a full game-theory solver. It doesn't plan bluffs or multi-street lines.
+* **Opponent adjustments.** Early in a session, ranges are mostly Nash, because the push and call factors start close to 1 (section 4.3).
+* **Simulation noise.** A spot within about ±0.1 BB can flip between two answers. Those are genuinely close decisions.
+* **The AI coach.** Its reads are only as good as the sample behind them, and its suggestions aren't simulated. The engine's numbers remain the reference.
 
 ---
 
@@ -803,7 +785,7 @@ Detecting a real improvement from 33% to 45% takes roughly **130 matches per con
 
 ## 12. For developers: files and functions
 
-**No framework, no build step, no server.** Plain HTML, CSS and JavaScript: open `index.html` and it runs. All scripts share one `SA` namespace, so it even works straight from disk.
+The overview (no framework, no build step, no server) and the short file list are in the [README, section 14](README.md#14-under-the-hood-for-developers). All scripts share one `SA` namespace, which is why the page even works straight from disk.
 
 ### 12.1 Files
 
