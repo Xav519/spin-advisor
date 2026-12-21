@@ -163,7 +163,7 @@ Skip this section if you only want the maths engine.
 
 ## 6. Running a real test session
 
-> **Lesson from my own tests: speed is everything.** Spin & Go gives each player only a few seconds per decision. Typing every card and every opponent action, reading the advice, and then acting in the game was often **too slow**. The time pressure hurt my play, and I sometimes **missed an opponent's move**, which made the advice wrong. These tips help:
+> **Lesson from my local tests: speed is everything.** I didn't have time to test it with friends who had agreed to take part, so I ran local tests (simulations) instead. Spin & Go gives each player only a few seconds per decision. Typing every card and every opponent action, reading the advice, and then acting in the game takes **longer than that**, and **one missed opponent action makes the advice wrong**. These tips should help in live sessions:
 > * **Split the roles.** One person plays; a second person (the operator) types everything into Spin Advisor.
 > * **Practise the keys** on a few dry-run hands first, until typing a hand is automatic.
 > * **Choose a slower pace where you can**, e.g. a private test game with longer timers. Or use the tool to **replay and review hands afterwards**, where time doesn't matter.

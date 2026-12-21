@@ -26,7 +26,7 @@
 
 It runs entirely in your browser. There's nothing to install, no account to create, and no data sent anywhere, except to the AI coach when you choose to switch it on.
 
-> **Main finding from my real tests:** the maths and the coach work, but typing a whole hand by hand is **too slow for the speed of real Spin & Go games**. That makes Spin Advisor a **study and research tool**, not something to play live with. Section 7 explains what happened, and why I deliberately did *not* make it read the screen automatically.
+> **Main finding so far:** I didn't have time to test it with friends who had agreed to take part, so I ran local tests (simulations) instead. They show that the maths and the coach work, but typing a whole hand by hand is **too slow for the speed of real Spin & Go games**, and one missed action makes the advice wrong. That makes Spin Advisor a **study and research tool**, not something to play live with. Section 7 explains what the testing showed, and why I deliberately did *not* make it read the screen automatically.
 
 ---
 
@@ -38,7 +38,7 @@ It runs entirely in your browser. There's nothing to install, no account to crea
 4. [What you see on screen](#4-what-you-see-on-screen)
 5. [How it decides: the maths, explained simply](#5-how-it-decides-the-maths-explained-simply)
 6. [The AI coach: a second pair of eyes on your opponents](#6-the-ai-coach-a-second-pair-of-eyes-on-your-opponents)
-7. [What I learned from real tests](#7-what-i-learned-from-real-tests)
+7. [What testing has shown so far](#7-what-testing-has-shown-so-far)
 8. [Why it doesn't read the screen, on purpose](#8-why-it-doesnt-read-the-screen-on-purpose)
 9. [What if someone used it to cheat? Detection, real cases, and why it's not worth it](#9-what-if-someone-used-it-to-cheat-detection-real-cases-and-why-its-not-worth-it)
 10. [Will it make you money? Honestly: not necessarily](#10-will-it-make-you-money-honestly-not-necessarily)
@@ -75,7 +75,7 @@ So I wanted to answer three questions **with data instead of gut feeling**:
 
 It's a bit like a **flight simulator with a black box**: you play, it advises, and it records everything so you can study the results afterwards.
 
-All tests were run in **private games on a test site, with three friends who knew about the tool and agreed to take part.**
+**I didn't have time to test it with friends who had agreed to take part, so I ran local tests (simulations) instead.** Live tests, in private games with players who know about the tool and agree to take part, are still planned.
 
 ---
 
@@ -291,13 +291,13 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 
 ---
 
-## 7. What I learned from real tests
+## 7. What testing has shown so far
 
-### 7.1 How the tests were set up
+### 7.1 How it was tested
 
-* **Who:** I played real Spin & Go sessions on a private test site, against three friends who knew about the tool and agreed to take part.
-* **Who typed:** I entered every hand into Spin Advisor as it happened.
-* **Three kinds of session:**
+* **So far: local tests (simulations).** I didn't have time to test it with friends who had agreed to take part, so I ran local tests instead: simulated hands typed into Spin Advisor, not real games. They check that the rules, the maths, the coach and the records all work, and show how long it takes to enter a hand.
+* **Planned: live tests with friends who agree to take part.** The next step is private games on a test site, with players who know about the tool and agree to take part. These haven't been played yet.
+* **Three kinds of session,** planned for the live tests:
 
 | Session type | What the player sees | What it measures |
 |---|---|---|
@@ -312,7 +312,7 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 * **Coach vs maths:** when they disagreed, which one was right more often?
 
 ![Results tab: win rate with its uncertainty, advice followed vs ignored, the three session types compared, a chart of chips over time, and the hand log](docs/screenshots/05-results.png)
-*The Results tab, shown with early trial data rather than final results. Its parts:*
+*The Results tab, filled with simulated hands, not real results. Its parts:*
 * **Top:** the win rate, with a bar showing how uncertain it still is.
 * **Middle:** hands where the advice was followed vs ignored, and the three session types side by side.
 * **Below:** each player's chips hand by hand, and the full hand log.
@@ -335,16 +335,16 @@ The format is hyper-turbo: each player has only a few seconds to act, and the bl
 3. read the advice;
 4. then click your own decision in the poker game.
 
-In practice:
-* **It was too slow.** I often fell behind the game. The time pressure **affected my own play**: I had less time to think, and sometimes rushed my decisions.
-* **I sometimes missed moves.** When the action was fast, I sometimes forgot to type an opponent's action. Then the tool's picture of the table was wrong, and so was its advice. *Garbage in, garbage out.*
+The local tests, typing simulated hands at the pace of a real game, made two problems clear:
+* **Manual entry can't keep up.** Typing every card and every action, then reading the advice, takes longer than the few seconds each decision allows. At real speed, the player would fall behind the game and have to rush their own decisions.
+* **One missed action makes the advice wrong.** If an action is skipped or mistyped, the tool's picture of the table is wrong, and so is all the advice that follows. *Garbage in, garbage out.*
 * **The AI coach adds more waiting.** Its answer takes a few seconds to arrive, on top of the typing, and the decision clock keeps running meanwhile.
 
 ### 7.4 My conclusion
 
 > Spin Advisor works as a **lab and a study tool**. It's great for measuring decisions, reviewing hands, learning ranges and testing ideas at a slower pace. But **for real-time play at Spin & Go speed, typing everything by hand is the bottleneck.** In its current form, the project is mostly **theoretical and experimental**.
 
-The first sessions were also far too few to prove anything statistically (see the sample-size note below). The table below will be filled in as more sessions are played.
+No live sessions have been played yet, so there are no real results to report. The table below will be filled in once the live tests are done, and it will take many matches to prove anything (see the sample-size note below).
 
 | Session type | Sessions | Matches | Win % (95% range) | Chips won per hand (BB) | Followed the advice |
 |---|---|---|---|---|---|
@@ -367,7 +367,7 @@ The obvious fix for the speed problem is to let the computer **read the poker ta
 **I deliberately did not include or publish anything like that.** Here's why:
 
 * **It breaks the rules of poker sites.** Their terms of service and acceptable-use policies forbid software that reads the game and advises you in real time. Accounts get banned and winnings confiscated for it.
-* **It would turn a learning tool into a cheating tool.** Automatic real-time advice gives an unfair edge over players who don't know it's being used. That's fine in my private experiment, where everyone agreed, but not anywhere else.
+* **It would turn a learning tool into a cheating tool.** Automatic real-time advice gives an unfair edge over players who don't know it's being used. That would be fine in a private experiment where every player agrees, but not anywhere else.
 * **Publishing it would invite misuse.** Once code is public, anyone can point it at real-money games. I don't want this project to be used that way.
 
 So Spin Advisor stays **manual-entry only**:
@@ -438,7 +438,7 @@ This project is about **learning and measurement, not a promise of profit.**
 * **"Unbeatable" isn't "most profitable".** The Nash strategy can't be exploited, but it doesn't squeeze the most out of weak opponents. Against strong players, the edge it gives is small.
 * **After the flop, it's a good guide, not the truth.** That part of the engine uses sensible rules, not a full poker "solver".
 * **A great week proves little.** Small samples lie (see section 7).
-* **Friends aren't strangers.** What works against three people you know may not work online.
+* **Test games aren't real games.** What works on simulated hands, or later against a few people you know, may not work online.
 * **The AI coach costs a few cents per question.** That adds up at low stakes.
 * **Using it while playing for real money is against site rules** (see sections 8, 9 and 11). The honest way to profit from it is to **study with it and become a better player**.
 
@@ -450,7 +450,7 @@ This project is about **learning and measurement, not a promise of profit.**
 
 | Situation | OK? |
 |---|---|
-| Private games or test sites where **every player knows and agrees** (this project's setup) | ✅ Yes |
+| Private games or test sites where **every player knows and agrees** (the setup planned for this project's live tests) | ✅ Yes |
 | Studying and reviewing hands **after** playing, practice drills | ✅ Yes |
 | Research on decision support, with willing participants | ✅ Yes |
 | Using it **while playing for real money** on a poker site | ❌ **No.** Real-time help is against almost every site's rules, even when typed by hand |

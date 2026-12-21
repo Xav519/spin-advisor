@@ -62,7 +62,7 @@ flowchart TB
     API -- "structured answer" --> PANEL[Purple coach panel]
 ```
 
-**The real-world limit.** Every card and every action is typed by hand, which proved too slow at Spin & Go speed. What happened in the tests, and why the app deliberately doesn't read the screen: [README, sections 7 and 8](README.md#7-what-i-learned-from-real-tests).
+**The real-world limit.** Every card and every action is typed by hand. There wasn't time yet to test it with friends who had agreed to take part, so I ran local tests (simulations). They showed that this can't keep up with real Spin & Go speed, and that one missed action makes the advice wrong. Details, and why the app deliberately doesn't read the screen: [README, sections 7 and 8](README.md#7-what-testing-has-shown-so-far).
 
 ---
 
@@ -674,7 +674,7 @@ Everything is saved in your browser's storage, on this computer only.
 
 ### 8.1 The three conditions
 
-Control, assisted, and assisted + AI coach: what the player sees in each, and what comparing them shows, is in the [README, section 7.1](README.md#71-how-the-tests-were-set-up). The app records the condition with every session, and never mixes two conditions in one session.
+Control, assisted, and assisted + AI coach: what the player sees in each, and what comparing them shows, is in the [README, section 7.1](README.md#71-how-it-was-tested). The app records the condition with every session, and never mixes two conditions in one session.
 
 ### 8.2 The metrics
 
