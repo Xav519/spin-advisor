@@ -193,10 +193,13 @@ function heroAction(t, seat, hole, board, level, ctx, counters) {
  * in seat `rotation`. Returns the hero's result and a per-hand record.
  * Hooks (used by the coach benchmark):
  *   onHeroSpot(info) is called before each hero decision;
+ *   heroPolicy(info) replaces "always follow the engine": it gets
+ *     { t, seat, hole, board, level, handNo, decision } and returns
+ *     [type, raiseTo] (used by the advice benchmark's weak players);
  *   history (array) collects hand records in the app's format.
  * ------------------------------------------------------------------------- */
 function playMatch(o) {
-  const { seed, dealSet, rotation, bots, tracker, ctx, botRng, history, onHeroSpot } = o;
+  const { seed, dealSet, rotation, bots, tracker, ctx, botRng, history, onHeroSpot, heroPolicy } = o;
   const cfg = Object.assign({}, DEFAULTS, o.cfg || {});
   const counters = o.counters || { decisions: 0, noAnswer: 0 };
   // Seat the players: hero first in the list, then the two bots, rotated.
@@ -207,7 +210,7 @@ function playMatch(o) {
   const heroSeat = seatOf(0);
   let stacks = [cfg.startStack, cfg.startStack, cfg.startStack];
   let button = 0;
-  let bbSum = 0, hands = 0, handNo = 0;
+  let bbSum = 0, hands = 0, handNo = 0, heroDecisions = 0;
   while (stacks.filter((s) => s > 0).length > 1 && handNo < cfg.maxHands) {
     const lv = Math.min(Math.floor(handNo / cfg.handsPerLevel), cfg.levels.length - 1);
     const [sb, bb] = cfg.levels[lv];
@@ -219,7 +222,10 @@ function playMatch(o) {
     while (!t.handOver && guard++ < 200) {
       const seat = t.toAct;
       const board = deal.board.slice(0, boardLen[t.street]);
-      if (seat === heroSeat) {
+      if (seat === heroSeat && heroPolicy) {
+        const a = heroPolicy({ t, seat, hole: deal.hole[seat], board, level: lv + 1, handNo, decision: heroDecisions++ });
+        t.act(seat, a[0], a[1]);
+      } else if (seat === heroSeat) {
         const h = heroAction(t, seat, deal.hole[seat], board, lv + 1, ctx, counters);
         if (onHeroSpot) onHeroSpot({ t, seat, deal, board, level: lv + 1, rec: h.rec, st: h.st, handNo, players, stacks: stacks.slice() });
         t.act(seat, h.act[0], h.act[1]);
@@ -279,4 +285,4 @@ function bbPerHandCI(matches, z = 1.96) {
   return { mean: r, lo: r - z * se, hi: r + z * se };
 }
 
-module.exports = { SA, DEFAULTS, rng, mix, dealFor, botAction, heroAction, heroState, postflopStrength, playMatch, wilson, bbPerHandCI, boardLen };
+module.exports = { SA, DEFAULTS, STYLES, rng, mix, dealFor, botAction, heroAction, heroState, postflopStrength, playMatch, wilson, bbPerHandCI, boardLen };

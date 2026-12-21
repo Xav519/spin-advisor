@@ -26,7 +26,7 @@
 
 It runs entirely in your browser. There's nothing to install, no account to create, and no data sent anywhere, except to the AI coach when you choose to switch it on.
 
-> **Main finding so far:** I didn't have time to test it with friends who had agreed to take part, so I ran local tests (simulations) instead. They show that the maths and the coach work, and a simulation benchmark shows that following the engine's advice beats simple computer players (section 7.2). But typing a whole hand by hand is **too slow for the speed of real Spin & Go games**, and one missed action makes the advice wrong. That makes Spin Advisor a **study and research tool**, not something to play live with. Section 7 explains what the testing showed, and why I deliberately did *not* make it read the screen automatically.
+> **Main finding so far:** I didn't have time to test it with friends who had agreed to take part, so I ran local tests (simulations) instead. They show that the maths and the coach work, and simulation benchmarks show that following the advice makes simulated weak players win 7 to 13 percentage points more matches against simple computer players (section 7.2). But typing a whole hand by hand is **too slow for the speed of real Spin & Go games**, and one missed action makes the advice wrong. That makes Spin Advisor a **study and research tool**, not something to play live with. Section 7 explains what the testing showed, and why I deliberately did *not* make it read the screen automatically.
 
 ---
 
@@ -296,7 +296,7 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 ### 7.1 How it was tested
 
 * **So far: local tests (simulations).** I didn't have time to test it with friends who had agreed to take part, so I ran local tests instead: simulated hands typed into Spin Advisor, not real games. They check that the rules, the maths, the coach and the records all work, and show how long it takes to enter a hand.
-* **Simulation benchmark: does following the engine win?** A script plays thousands of simulated matches in which one seat always does what the engine says, against simple computer players ("bots"). Results are in section 7.2.
+* **Simulation benchmarks: how much does the advice help?** Scripts play thousands of simulated matches against simple computer players ("bots"): simulated weak players with and without the advice, and the engine on its own. Results are in section 7.2.
 * **Planned: live tests with friends who agree to take part.** The next step is private games on a test site, with players who know about the tool and agree to take part. These haven't been played yet.
 * **Three kinds of session,** planned for the live tests:
 
@@ -320,6 +320,27 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 
 ### 7.2 Simulation benchmark: does following the engine win?
 
+**How much does the advice help a player?** For three simulated weak players, following the advice every time raised their win rate by 7 to 13 points and turned losing or break-even play into winning play, but against sound opponents it only reaches the 35.8% needed to cover a 7% fee, not clearly above it.
+
+> ⚠️ **Simulated players, not real people.** Three weak players with simple, fixed rules (written down before the first run) play exactly the same matches, with the same cards and opponents, without the program and then following its advice every time. 10,002 simulated matches per case, run on 2026-12-21 with `tools/advice-benchmark.js`.
+
+| Simulated player | Opponents | Win rate without → with | Gain (95% range) | BB per hand without → with |
+|---|---|---|---|---|
+| Folds too much | Weak bots | 29.0% → **41.8%** | +12.8 pts (+11.6 to +13.9) | -0.05 → **+0.20** |
+| Calls too much | Weak bots | 31.2% → **41.8%** | +10.6 pts (+9.5 to +11.7) | -0.09 → **+0.20** |
+| Beginner | Weak bots | 30.0% → **41.8%** | +11.8 pts (+10.7 to +12.9) | +0.01 → **+0.20** |
+| Folds too much | Nash bots | 24.5% → **36.0%** | +11.5 pts (+10.4 to +12.5) | -0.10 → **+0.11** |
+| Calls too much | Nash bots | 28.8% → **36.0%** | +7.2 pts (+6.2 to +8.2) | -0.20 → **+0.11** |
+| Beginner | Nash bots | 26.8% → **36.0%** | +9.2 pts (+8.2 to +10.2) | -0.05 → **+0.11** |
+
+* **"pts" means percentage points:** going from 29% to 42% is about +13 pts. The 95% range on each gain is narrow because the same cards are compared with and without the program, so most of the luck cancels out.
+* **Against weak bots,** all three players go from below the 35.8% fee break-even to clearly above it. **Against Nash bots,** they all land at 36.0% (95% range 35.1% to 37.0%): right at break-even, not clearly above it.
+* **Following it only part of the time helps less:** the gains grow step by step at 25%, 50% and 75% of the advice followed. The player who calls too much gains the fewest win-rate points from partial use (+1.8 pts at 25% against weak bots, against about +5.5 for the others), probably because each bad all-in call they still make can end their match.
+* **With the program, every player gets the same result,** because at 100% they all simply do what the engine says.
+* **The players are simple and the help is idealised:** it assumes every hand is typed in correctly and in time, which section 7.4 shows is the real problem. Full tables, every level and the exact rules: [docs/advice-benchmark-results.md](docs/advice-benchmark-results.md).
+
+**More detail: the engine on its own against different bots.**
+
 > ⚠️ **These are simulated results, not results against real people.** The opponents are simple bots with fixed habits. They show the engine plays soundly and punishes obvious mistakes, not that it gives an edge against real players.
 
 **How it works.** `tools/benchmark.js` plays complete 3-player Spin & Go matches on this computer, using the app's own rules and engine. One seat, the hero, always follows the engine's advice, exactly like pressing Enter. The two other seats are bots:
@@ -333,7 +354,7 @@ To cut out luck, every set of cards is played three times with the seats rotated
 
 **Results: 10,002 simulated matches per opponent mix** (run on 2026-12-20, full details in [docs/benchmark-results.md](docs/benchmark-results.md)):
 
-| Opponents | Hero win rate | 95% range | Chips won per hand (BB) | 95% range |
+| Opponents | Hero win rate | 95% range | BB won per hand | 95% range |
 |---|---|---|---|---|
 | Two Nash bots | **36.0%** | 35.1% to 37.0% | **+0.11** | +0.09 to +0.14 |
 | Two tight bots | **49.0%** | 48.0% to 49.9% | **+0.24** | +0.23 to +0.25 |
@@ -342,24 +363,24 @@ To cut out luck, every set of cards is played three times with the seats rotated
 | One tight, one loose | **41.8%** | 40.8% to 42.8% | **+0.20** | +0.17 to +0.22 |
 
 **What it shows:**
-* ✅ **The engine beats every bot mix.** In every row the whole 95% range is above the 33.3% you'd get by chance, and above zero chips per hand.
+* ✅ **The engine beats every bot mix.** In every row the whole 95% range is above the 33.3% you'd get by chance, and above zero BB per hand.
 * ✅ **It punishes mistakes.** Against bots that fold too much it wins about half of all matches, because it keeps stealing the blinds.
 * ⚠️ **Against sound play the edge is small.** Against two Nash bots it wins 36.0%. With a 7% site fee you need 35.8% just to break even (section 10), so that edge would barely cover the fee, and the 95% range dips below it. Part of this edge probably comes from the Nash bots' simple play after the flop, which the all-in charts don't cover.
-* ⚠️ **Calling stations are slower to beat.** Against loose bots the hero wins more chips per hand than against tight bots (+0.29 vs +0.24) but a lower share of matches: when a bot calls an all-in, luck decides more often, even with the better hand.
+* ⚠️ **Calling stations are slower to beat.** Against loose bots the hero wins more BB per hand than against tight bots (+0.29 vs +0.24) but a lower share of matches: when a bot calls an all-in, luck decides more often, even with the better hand.
 
-**One leak the engine doesn't see.** A second script, `tools/coach-benchmark.js`, adds a bot that bluffs the last card with most of its weak hands. In 300 simulated spots where the hero faced that bot's last bet, the engine folded 255 times, and calling would have won 89 of those. Overall, "always call" and the engine came out even (+0.01 chips per spot in favour of calling, 95% range -0.48 to +0.50), so the engine isn't losing much, but it isn't taking advantage of the habit either.
+**One leak the engine doesn't see.** A second script, `tools/coach-benchmark.js`, adds a bot that bluffs the last card with most of its weak hands. In 300 simulated spots where the hero faced that bot's last bet, the engine folded 255 times, and calling would have won 89 of those. Overall, "always call" and the engine came out even (+0.01 BB per spot in favour of calling, 95% range -0.48 to +0.50), so the engine isn't losing much, but it isn't taking advantage of the habit either.
 * **Why:** the engine's opponent tracker only adjusts the before-the-flop charts. After the flop, it assumes a bet comes from the stronger part of a player's hands, whoever the player is, so a bluffing habit never changes its read.
 * **What the coach adds:** this is exactly the kind of habit the AI coach is meant to catch from a player's history, so the same script asked it about those spots too.
 
 **The AI coach on the same 300 spots** (also simulated; one question per spot to Claude Haiku 5.5, run on 2026-12-21, full details in [docs/coach-benchmark-results.md](docs/coach-benchmark-results.md)):
 
-| Decision | Chips won per spot (BB) | 95% range |
+| Decision | BB won per spot | 95% range |
 |---|---|---|
 | Engine alone | +1.53 | +0.74 to +2.32 |
 | Engine + AI coach | +1.62 | +0.81 to +2.43 |
 | Always call | +1.54 | +0.61 to +2.47 |
 
-* ⚠️ **The coach did slightly better, but its +0.09 BB edge is not significant yet.** Coach minus engine: +0.09 chips per spot, 95% range -0.07 to +0.25. The range includes zero, so the difference could be luck. It needs more spots to prove anything.
+* ⚠️ **The coach did slightly better, but it's not proven: its +0.09 BB edge is not significant yet.** Coach minus engine: +0.09 BB per spot, 95% range -0.07 to +0.25. The range includes zero, so the difference could be luck. It needs more spots to prove anything.
 * **They mostly agreed:** the same decision on 270 of 300 spots. On the 30 where they disagreed, the coach's choice did better 8 times, the engine's 6 times, and it made no difference in the other 16.
 * **Why that range is narrower than the rows above:** both were scored on exactly the same cards, so most of the luck cancels out.
 * **Cost:** about $0.36 for all 300 questions. How to run it yourself: [Setup, section 8.1](Setup.md#81-running-the-benchmarks).

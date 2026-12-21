@@ -225,7 +225,7 @@ node tools/build-data.js 2000      # regenerate js/data.js (~30 s): equity matri
 
 ### 8.1 Running the benchmarks
 
-Both scripts play simulated matches on your computer, with the app's own rules and engine. What they measure, and the results so far, are in the [README, section 7.2](README.md#72-simulation-benchmark-does-following-the-engine-win). Run them from the project folder.
+All three scripts play simulated matches on your computer, with the app's own rules and engine. What they measure, and the results so far, are in the [README, section 7.2](README.md#72-simulation-benchmark-does-following-the-engine-win). Run them from the project folder.
 
 **1. Engine benchmark: free, no internet, no key.**
 
@@ -238,7 +238,17 @@ node tools/benchmark.js --matches 1500   # a quicker run
 * The same seed always gives exactly the same results. Add `--seed 2` for a different set of deals.
 * Other options: `--iters 1500` (simulations per decision), `--workers 8`, `--mixes nash,tight`.
 
-**2. Coach benchmark: calls the paid Claude API.**
+**2. Advice benchmark: free, no internet, no key.** How much the advice helps three simulated weak players, following it 0%, 25%, 50%, 75% and 100% of the time.
+
+```bash
+node tools/advice-benchmark.js                  # 10,000 matches per case (about 25 minutes on 16 cores)
+node tools/advice-benchmark.js --matches 1500   # a quicker run
+```
+
+* It saves the results to `docs/advice-benchmark-results.md`. Same seed, same results.
+* Options: `--players folder,caller,beginner`, `--groups weak,nash`, `--iters`, `--workers`, `--seed`.
+
+**3. Coach benchmark: calls the paid Claude API.**
 
 It plays against a bot with one hidden leak (it bluffs the last card too often), then asks the AI coach about the hard spots and compares its decisions with the engine's on exactly the same cards.
 
