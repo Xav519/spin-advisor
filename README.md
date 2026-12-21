@@ -97,77 +97,82 @@ The ideas behind the advice (ranges, equity, pot odds, EV, Nash, ICM and more) a
 
 ## 3. The key ideas, explained simply
 
-The whole app rests on a handful of ideas. Each one gets a one-line definition and a real example with numbers. [HOW-IT-WORKS.md](HOW-IT-WORKS.md#2-the-key-ideas-explained-simply) uses the same examples and goes deeper.
+You don't need to know poker to follow this. Each idea gets one plain sentence, an everyday example, then a short poker example. The exact rules the app applies are in [HOW-IT-WORKS.md](HOW-IT-WORKS.md#2-the-key-ideas-explained-simply).
 
 ### 3.1 Guessing the cards you can't see
 
-**Range.** All the hands a player *could* have, judging by how they've played.
-* *Example:* with 10 big blinds each, a sensible player on the button goes all-in with about the best **33%** of hands. So when they shove, you don't put them on one hand: you put them on that top 33%.
+**Range.** All the hands a player could be holding, judging by what they've done so far.
+* *Everyday example:* a friend says their lunch was "spicy and vegetarian". You can't know the exact dish, but you can narrow the menu down to two or three.
+* *In poker:* three players each have 10 BB, and the first to act goes all-in. You can't see their cards, but players who do that usually hold one of roughly the best third of all hands. That group is their range.
 
-**Equity.** Your chance of winning the pot if all the remaining cards were dealt now (a tie counts as part of a win).
-* *Example:* two aces against two kings, all-in before the flop, win about **82%** of the time. Against a whole range, your equity is your average result against every hand in it.
+**Equity.** Your chance of winning if everything were decided right now.
+* *Everyday example:* you win a dice game on a 5 or a 6. That's 2 chances in 6, so your equity is about 33%.
+* *In poker:* two aces against two kings, all-in preflop: the aces win about **82%** of the time.
 
-**Monte Carlo simulation.** Dealing out the rest of the hand thousands of times at random, and counting who wins.
-* *Example:* the app deals each situation **1,500** times by default. That takes a few thousandths of a second and is accurate to about **±1.3%**. Each opponent always gets a hand from their range, never a card that's already on the table.
+**Monte Carlo simulation.** Finding a chance by trying it many times at random and counting, instead of working it out on paper.
+* *Everyday example:* to learn how often two dice add up to 7, roll them 1,000 times and count. You'll get close to the true answer (1 in 6) without any maths.
+* *In poker:* before the river, the app doesn't know the cards still to come. So it deals them out at random about **1,500 times**, each time giving the opponent a hand they could believably hold, and counts how often you win.
 
 ### 3.2 Is it worth it? Measuring a decision
 
-**Pot odds.** The minimum equity you need for a call to pay off in the long run: amount to call ÷ pot after you call.
-* *Example:* the pot is 100 and an opponent bets 50. Calling costs 50 to play for a pot of 200, so you need 50 ÷ 200 = **25%**. With more than 25% equity, calling wins money over time; with less, folding is better.
+**Pot odds.** The smallest chance of winning that makes a bet worth paying for.
+* *Everyday example:* a friend says: "Put in €5. If you win, you take all €20 on the table." You need to win at least 1 time in 4 (25%) for that to be worth it over many tries.
+* *In poker:* the pot (the chips in the middle) is 100, and an opponent bets 50. To call, you pay 50 to play for a pot of 200. You need to win at least 50 ÷ 200 = **25%** of the time. Win more often than that and calling pays off; less often, and you should fold.
 
-**EV (expected value).** What a decision earns *on average*, if you could make it many times.
-* *Example:* a play that wins 30 chips 40% of the time and loses 10 chips 60% of the time is worth 0.4 × 30 − 0.6 × 10 = **+6 chips**. It still loses 6 times out of 10. EV is about the long run, not this hand.
+**EV (expected value).** What a choice gives you on average, if you could repeat it many times.
+* *Everyday example:* you win €2 when a coin lands heads and lose €1 when it lands tails. On average, each flip earns you **+€0.50**, even though you lose half the flips.
+* *In poker:* a play that wins 30 chips 40% of the time and loses 10 chips 60% of the time is worth 0.4 × 30 − 0.6 × 10 = **+6 chips** on average. It still loses 6 times out of 10. EV is about the long run, not this one hand.
 
-**The big blind as a ruler.** Stacks and results are measured in big blinds (BB), because the blinds keep rising and a chip count means little on its own.
-* *Example:* with blinds of 10/20, a stack of 400 chips is **20 BB**: plenty of room to play. Once the blinds reach 50/100, the same 400 chips are only **4 BB**, and it's all-in or fold. When the advice says "+1.4 BB", the play earns 1.4 big blinds more, on average, than the alternative.
+**The big blind as a ruler.** Counting chips in big blinds, because the big blind keeps growing and a plain chip count can mislead.
+* *Everyday example:* €20 buys a nice lunch in a small café, but only a sandwich at an airport. What counts is what the money buys where you are.
+* *In poker:* with blinds of 10 and 20, a stack of 400 chips is **20 BB**: plenty to play with. Once the blinds reach 50 and 100, the same 400 chips are only **4 BB**, and you're almost forced to go all-in or fold. That's why the app gives its results in BB.
 
 ### 3.3 The "unbeatable" baseline
 
-**Nash equilibrium.** A pair of strategies where neither player can gain by changing theirs: follow it, and no opponent can beat you by adjusting to you.
-* *Example:* heads-up with 10 BB each, the small blind goes all-in with its top **60%** of hands and the big blind calls with its top **37%**. It's a safe starting point, not the most profitable play against one particular person. Adapting to real people is the job of the opponent tracking and the AI coach.
+**Nash equilibrium.** A way of playing so balanced that nobody can take advantage of it.
+* *Everyday example:* in rock-paper-scissors, picking each one a third of the time at random can't be beaten on average, whatever your opponent does. It won't exploit a friend who always picks rock, but it can never be exploited either.
+* *In poker:* with only two players left and 10 BB each, the balanced way to play is for the first player to act to go all-in with about the best **60%** of hands, and for the other to call with about the best **37%**. The app starts from this safe baseline, then adapts to how each real person plays.
 
-**Fictitious play.** The method used to find those strategies: two simulated players keep switching to the best answer to each other's *average* past play, until nothing changes any more.
-* *Example:* the app ran **300 rounds** of this for every stack size from 1 to 25 BB, once and offline (`tools/build-data.js`). The results ship with the app, so nothing heavy runs while you play.
+**Fictitious play.** Finding that balanced way of playing by letting two computer players learn from each other.
+* *Everyday example:* two children play rock-paper-scissors all afternoon. Each keeps adjusting to the other's habits ("she picks rock a lot, so I'll pick paper more"). In the end, neither can gain by changing any more.
+* *In poker:* two computer players went all-in, called and folded against each other over and over, each adjusting to the other, until their play stopped changing. This was done once, in advance, and the results are stored in the app, so nothing heavy runs while you play.
 
 ### 3.4 Chips or prize money?
 
-**Chip EV vs ICM.** Chip EV counts chips; ICM (the Independent Chip Model) counts the share of the prize money those chips are worth.
-* *When each applies:* in a winner-take-all game, your chance of winning equals your share of the chips, so more chips means proportionally more money, and Chip EV is exact. When 2nd and 3rd also get paid, that stops being true, and the app switches to ICM.
-* *Example:* three players with 500 chips each, prizes split 50 / 30 / 20. Each player is worth **33.3%** of the prize pool. Win an all-in against one opponent and you're worth **43.3%** (+10.0). Lose it and you're out in 3rd, worth **20%** (−13.3).
-* *The risk premium:* losing costs more than winning gains. So to call that all-in you need about **57%** equity, not 50%. Those extra 7 points are the **ICM risk premium**, and the app adds it to its thresholds in prize-money mode. With the default 80 / 10 / 10 split, 2nd and 3rd pay the same, and the premium is almost zero.
+**Chip EV vs ICM.** Two ways of counting what your chips are worth: as chips (Chip EV), or as your share of the prize money (ICM, short for Independent Chip Model).
+* *Everyday example:* in a race where only the winner gets a medal, you take every risk to win. If 2nd and 3rd also get medals, crashing out means losing a medal you nearly had, so you take fewer risks.
+* *In poker:* when only the winner is paid, more chips simply means more money, so counting chips is exact. When 2nd and 3rd are also paid, it isn't. Say three players have 500 chips each, and the prizes are 50%, 30% and 20% of the prize money. Each player is worth about **33.3%** for now. You go all-in against one opponent:
+  * if you win, you're worth **43.3%** (+10.0);
+  * if you lose, you finish 3rd with **20%** (−13.3).
+* *The risk premium:* because losing costs more than winning gains, you need to win about **57%** of the time to make that call, not 50%. Those extra 7 points are the **risk premium** (an extra safety margin). When 2nd and 3rd pay the same prize, it almost disappears.
 
 ### 3.5 How deep the game is
 
-**Effective stack.** The most you can actually win or lose in a hand: the smaller of your stack and the biggest opponent's stack.
-* *Example:* you have 500 chips and your opponents have 300 and 200. You can never lose more than **300** in this hand, so that's the effective stack: 15 BB with blinds of 10/20.
+**Effective stack.** The most you can actually win or lose in one hand.
+* *Everyday example:* you have €50 and your friend has €30. Whatever you bet between you, the most either of you can win or lose is €30.
+* *In poker:* you have 500 chips, and your opponents have 300 and 200. You can never lose more than **300** in this hand, so that's your effective stack. With blinds of 10 and 20, that's 15 BB.
 
-**SPR (stack-to-pot ratio).** Your chips left ÷ the size of the pot. The lower it is, the more you're already committed.
-* *Example:* 150 chips left and 300 in the pot gives an SPR of **0.5**. Folding a decent hand there throws away too much. So when nobody has bet, an SPR of 1.2 or less with at least 50% equity makes the app go all-in rather than check.
+**SPR (stack-to-pot ratio).** How much you have left to bet, compared with what's already in the middle.
+* *Everyday example:* risking your last €150 for a chance at €300 is a very different decision from risking €150 for a chance at €20.
+* *In poker:* you have 150 chips left, and the pot is 300. Your SPR is 150 ÷ 300 = **0.5**. With so much already in the middle compared with what you have left, folding a decent hand usually throws away too much.
 
-**Realised equity.** The part of your equity you actually get to use. When you only call, later bets may force you to fold before the last card.
-* *Example:* calling a raise with 40% equity, the app counts only 85% of it: 0.85 × 40% = **34%**. It counts 80% when checking from the big blind, and 75% when completing the small blind into a 3-way pot.
+**Realised equity.** The part of your chance of winning that you actually get to use, because you may have to give up before the end.
+* *Everyday example:* you hold a raffle ticket with a 40% chance of winning. But before the draw, the organiser asks everyone for another €50. If you can't or won't pay, you lose your ticket. So in practice your chance is lower than 40%.
+* *In poker:* on the flop, your hand would win 40% of the time if you saw every card for free. But if an opponent makes a big bet on the turn, you may have to fold. So when you only call, you win less often than your 40% suggests, and the app takes that into account.
 
 ### 3.6 Fair splits and luck
 
-**Side pots.** You can only win, from each opponent, as much as you put in yourself.
-* *Example:* you go all-in for 200, and two opponents with 500 each keep betting until they're all-in too. The **main pot** is 200 × 3 = 600, and all three can win it. The **side pot** is 300 × 2 = 600, and only the two opponents can win it.
+**Side pots.** When someone can't match a bet in full, they can only win as much as they were able to put in.
+* *Everyday example:* three friends eat together. One only had enough money for the main course, so all three share the main course, but only the two who paid for dessert share the dessert.
+* *In poker:* you go all-in for 200, and two opponents with 500 each keep betting until they're all-in too. The **main pot** (the part everyone paid into) is 200 × 3 = 600, and all three of you can win it. The **side pot** (the extra) is 300 × 2 = 600, and only the two opponents can win it.
 
-**Variance.** Luck: the gap between what you should win on average and what actually happens in the short run.
-* *Example:* winning 10 matches out of 25 (40%) looks better than the 33.3% of pure chance. But the 95% confidence interval runs from **23.4% to 59.3%**, so it proves nothing yet. Detecting a real jump from 33% to 45% takes roughly **130 matches** per condition.
+**Variance.** Luck: in the short run, results can be far from what you'd get on average.
+* *Everyday example:* flip a normal coin 10 times and get 7 heads. That doesn't mean the coin is unfair; 10 flips just isn't enough to tell.
+* *In poker:* with three players, someone picked at random wins about 1 game in 3 (33.3%). Winning 10 games out of 25 (40%) looks better, but with so few games your real win rate could be anywhere from about **23% to 59%**. To reliably spot an improvement from 33% to 45%, you need roughly **130 games** played each way (with the advice and without).
 
 ### How it all fits together
 
-When it's your turn, these ideas chain together:
-
-1. **Who could hold what.** Each opponent's actions give them a **range**. It starts from the **Nash** baseline, found by **fictitious play**, and is adjusted to how that player really plays.
-2. **How often you win.** A **Monte Carlo simulation** against those ranges gives your **equity**, with **side pots** split exactly.
-3. **What each option is worth.** For every option, the engine computes its **EV**:
-   * in chips (**Chip EV**), or in prize money (**ICM**, with its **risk premium**);
-   * with **realised equity** for calls that aren't all-in;
-   * with the **effective stack** and **SPR** to judge how committed you are;
-   * comparing equity with the **pot odds** whenever you face a bet.
-4. **The advice.** It recommends the option with the best EV, measured in **big blinds** (or in % of the prize pool under ICM).
-5. **The verdict.** Over many matches, the Results tab separates skill from **variance**, so you only trust a difference once the numbers are big enough.
+The app guesses which hands each opponent could be holding, from what they've done. It then deals out the rest of the hand thousands of times to see how often you would win. It turns that into what each choice is worth on average, in chips or in prize money, and recommends the best one. Over many games, the Results tab shows whether following that advice really helped, or whether it was just luck.
 
 ---
 
