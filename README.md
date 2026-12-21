@@ -26,7 +26,7 @@
 
 It runs entirely in your browser. There's nothing to install, no account to create, and no data sent anywhere, except to the AI coach when you choose to switch it on.
 
-> **Main finding from my real tests:** the maths and the coach work, but typing a whole hand by hand is **too slow for the speed of real Spin & Go games**. That makes Spin Advisor a **study and research tool**, not something to play live with. Section 6 explains what happened, and why I deliberately did *not* make it read the screen automatically.
+> **Main finding from my real tests:** the maths and the coach work, but typing a whole hand by hand is **too slow for the speed of real Spin & Go games**. That makes Spin Advisor a **study and research tool**, not something to play live with. Section 7 explains what happened, and why I deliberately did *not* make it read the screen automatically.
 
 ---
 
@@ -34,18 +34,19 @@ It runs entirely in your browser. There's nothing to install, no account to crea
 
 1. [The idea](#1-the-idea)
 2. [Poker words in 2 minutes](#2-poker-words-in-2-minutes)
-3. [What you see on screen](#3-what-you-see-on-screen)
-4. [How it decides: the maths, explained simply](#4-how-it-decides-the-maths-explained-simply)
-5. [The AI coach: a second pair of eyes on your opponents](#5-the-ai-coach-a-second-pair-of-eyes-on-your-opponents)
-6. [What I learned from real tests](#6-what-i-learned-from-real-tests)
-7. [Why it doesn't read the screen, on purpose](#7-why-it-doesnt-read-the-screen-on-purpose)
-8. [Will it make you money? Honestly: not necessarily](#8-will-it-make-you-money-honestly-not-necessarily)
-9. [Where it's OK to use](#9-where-its-ok-to-use)
-10. [How to train with it: from beginner towards pro](#10-how-to-train-with-it-from-beginner-towards-pro)
-11. [Privacy and security](#11-privacy-and-security)
-12. [Quick keyboard guide](#12-quick-keyboard-guide)
-13. [Under the hood: for developers](#13-under-the-hood-for-developers)
-14. [Limitations, credits and licence](#14-limitations-credits-and-licence)
+3. [The key ideas, explained simply](#3-the-key-ideas-explained-simply)
+4. [What you see on screen](#4-what-you-see-on-screen)
+5. [How it decides: the maths, explained simply](#5-how-it-decides-the-maths-explained-simply)
+6. [The AI coach: a second pair of eyes on your opponents](#6-the-ai-coach-a-second-pair-of-eyes-on-your-opponents)
+7. [What I learned from real tests](#7-what-i-learned-from-real-tests)
+8. [Why it doesn't read the screen, on purpose](#8-why-it-doesnt-read-the-screen-on-purpose)
+9. [Will it make you money? Honestly: not necessarily](#9-will-it-make-you-money-honestly-not-necessarily)
+10. [Where it's OK to use](#10-where-its-ok-to-use)
+11. [How to train with it: from beginner towards pro](#11-how-to-train-with-it-from-beginner-towards-pro)
+12. [Privacy and security](#12-privacy-and-security)
+13. [Quick keyboard guide](#13-quick-keyboard-guide)
+14. [Under the hood: for developers](#14-under-the-hood-for-developers)
+15. [Limitations, credits and licence](#15-limitations-credits-and-licence)
 
 👉 **To install and run it, see [Setup.md](Setup.md).** It takes 2 minutes without the AI coach.
 
@@ -83,24 +84,94 @@ You'll meet these words throughout the documentation and on the screen.
 
 | Word | Plain meaning |
 |---|---|
-| **Blinds / big blind (BB)** | Compulsory bets that rise over time. "BB" is also used as a ruler: a stack of **20 BB** means you have 20 times the big blind |
+| **Blinds / big blind (BB)** | Compulsory bets that rise over time. The bigger one is the **big blind (BB)**, which is also used to measure stacks ([section 3.2](#32-is-it-worth-it-measuring-a-decision)) |
 | **Stack** | The chips a player has |
 | **Fold · Check · Call · Raise · All-in** | Give up the hand · pass without betting · match the bet · bet more · bet every chip you have (also called a **shove** or **push**) |
 | **Preflop · Flop · Turn · River** | The stages of a hand: before any shared card, then 3 shared cards, a 4th, and a 5th |
 | **Showdown** | The end of a hand, when the remaining players reveal their cards |
-| **Range** | All the hands a player *could* have, judging by how they've played. Nobody knows your exact cards, but your actions narrow them down |
-| **Equity** | Your chance of winning the pot if all the cards were dealt now. For example, 69% |
-| **Pot odds** | The minimum chance of winning you need for a call to pay off in the long run |
-| **EV (expected value)** | What a decision earns *on average* if you made it many times. A decision can be right and still lose this time |
-| **Nash equilibrium** | A strategy so balanced that no opponent can beat it by changing their own play. It's the "safe" baseline |
-| **ICM** | A way to turn chips into **prize money**, when 2nd and 3rd place also get paid. Losing all your chips costs more than doubling them gains |
-| **Monte Carlo simulation** | Dealing out the rest of the hand thousands of times at random, to measure how often each player wins |
-| **Variance** | Luck. In the short run it can hide whether you're playing well or badly |
 | **Rake** | The fee the poker site takes from each game |
+
+The ideas behind the advice (ranges, equity, pot odds, EV, Nash, ICM and more) are explained with examples in **[section 3](#3-the-key-ideas-explained-simply)**.
 
 ---
 
-## 3. What you see on screen
+## 3. The key ideas, explained simply
+
+The whole app rests on a handful of ideas. Each one gets a one-line definition and a real example with numbers. [HOW-IT-WORKS.md](HOW-IT-WORKS.md#2-the-key-ideas-explained-simply) uses the same examples and goes deeper.
+
+### 3.1 Guessing the cards you can't see
+
+**Range.** All the hands a player *could* have, judging by how they've played.
+* *Example:* with 10 big blinds each, a sensible player on the button goes all-in with about the best **33%** of hands. So when they shove, you don't put them on one hand: you put them on that top 33%.
+
+**Equity.** Your chance of winning the pot if all the remaining cards were dealt now (a tie counts as part of a win).
+* *Example:* two aces against two kings, all-in before the flop, win about **82%** of the time. Against a whole range, your equity is your average result against every hand in it.
+
+**Monte Carlo simulation.** Dealing out the rest of the hand thousands of times at random, and counting who wins.
+* *Example:* the app deals each situation **1,500** times by default. That takes a few thousandths of a second and is accurate to about **±1.3%**. Each opponent always gets a hand from their range, never a card that's already on the table.
+
+### 3.2 Is it worth it? Measuring a decision
+
+**Pot odds.** The minimum equity you need for a call to pay off in the long run: amount to call ÷ pot after you call.
+* *Example:* the pot is 100 and an opponent bets 50. Calling costs 50 to play for a pot of 200, so you need 50 ÷ 200 = **25%**. With more than 25% equity, calling wins money over time; with less, folding is better.
+
+**EV (expected value).** What a decision earns *on average*, if you could make it many times.
+* *Example:* a play that wins 30 chips 40% of the time and loses 10 chips 60% of the time is worth 0.4 × 30 − 0.6 × 10 = **+6 chips**. It still loses 6 times out of 10. EV is about the long run, not this hand.
+
+**The big blind as a ruler.** Stacks and results are measured in big blinds (BB), because the blinds keep rising and a chip count means little on its own.
+* *Example:* with blinds of 10/20, a stack of 400 chips is **20 BB**: plenty of room to play. Once the blinds reach 50/100, the same 400 chips are only **4 BB**, and it's all-in or fold. When the advice says "+1.4 BB", the play earns 1.4 big blinds more, on average, than the alternative.
+
+### 3.3 The "unbeatable" baseline
+
+**Nash equilibrium.** A pair of strategies where neither player can gain by changing theirs: follow it, and no opponent can beat you by adjusting to you.
+* *Example:* heads-up with 10 BB each, the small blind goes all-in with its top **60%** of hands and the big blind calls with its top **37%**. It's a safe starting point, not the most profitable play against one particular person. Adapting to real people is the job of the opponent tracking and the AI coach.
+
+**Fictitious play.** The method used to find those strategies: two simulated players keep switching to the best answer to each other's *average* past play, until nothing changes any more.
+* *Example:* the app ran **300 rounds** of this for every stack size from 1 to 25 BB, once and offline (`tools/build-data.js`). The results ship with the app, so nothing heavy runs while you play.
+
+### 3.4 Chips or prize money?
+
+**Chip EV vs ICM.** Chip EV counts chips; ICM (the Independent Chip Model) counts the share of the prize money those chips are worth.
+* *When each applies:* in a winner-take-all game, your chance of winning equals your share of the chips, so more chips means proportionally more money, and Chip EV is exact. When 2nd and 3rd also get paid, that stops being true, and the app switches to ICM.
+* *Example:* three players with 500 chips each, prizes split 50 / 30 / 20. Each player is worth **33.3%** of the prize pool. Win an all-in against one opponent and you're worth **43.3%** (+10.0). Lose it and you're out in 3rd, worth **20%** (−13.3).
+* *The risk premium:* losing costs more than winning gains. So to call that all-in you need about **57%** equity, not 50%. Those extra 7 points are the **ICM risk premium**, and the app adds it to its thresholds in prize-money mode. With the default 80 / 10 / 10 split, 2nd and 3rd pay the same, and the premium is almost zero.
+
+### 3.5 How deep the game is
+
+**Effective stack.** The most you can actually win or lose in a hand: the smaller of your stack and the biggest opponent's stack.
+* *Example:* you have 500 chips and your opponents have 300 and 200. You can never lose more than **300** in this hand, so that's the effective stack: 15 BB with blinds of 10/20.
+
+**SPR (stack-to-pot ratio).** Your chips left ÷ the size of the pot. The lower it is, the more you're already committed.
+* *Example:* 150 chips left and 300 in the pot gives an SPR of **0.5**. Folding a decent hand there throws away too much. So when nobody has bet, an SPR of 1.2 or less with at least 50% equity makes the app go all-in rather than check.
+
+**Realised equity.** The part of your equity you actually get to use. When you only call, later bets may force you to fold before the last card.
+* *Example:* calling a raise with 40% equity, the app counts only 85% of it: 0.85 × 40% = **34%**. It counts 80% when checking from the big blind, and 75% when completing the small blind into a 3-way pot.
+
+### 3.6 Fair splits and luck
+
+**Side pots.** You can only win, from each opponent, as much as you put in yourself.
+* *Example:* you go all-in for 200, and two opponents with 500 each keep betting until they're all-in too. The **main pot** is 200 × 3 = 600, and all three can win it. The **side pot** is 300 × 2 = 600, and only the two opponents can win it.
+
+**Variance.** Luck: the gap between what you should win on average and what actually happens in the short run.
+* *Example:* winning 10 matches out of 25 (40%) looks better than the 33.3% of pure chance. But the 95% confidence interval runs from **23.4% to 59.3%**, so it proves nothing yet. Detecting a real jump from 33% to 45% takes roughly **130 matches** per condition.
+
+### How it all fits together
+
+When it's your turn, these ideas chain together:
+
+1. **Who could hold what.** Each opponent's actions give them a **range**. It starts from the **Nash** baseline, found by **fictitious play**, and is adjusted to how that player really plays.
+2. **How often you win.** A **Monte Carlo simulation** against those ranges gives your **equity**, with **side pots** split exactly.
+3. **What each option is worth.** For every option, the engine computes its **EV**:
+   * in chips (**Chip EV**), or in prize money (**ICM**, with its **risk premium**);
+   * with **realised equity** for calls that aren't all-in;
+   * with the **effective stack** and **SPR** to judge how committed you are;
+   * comparing equity with the **pot odds** whenever you face a bet.
+4. **The advice.** It recommends the option with the best EV, measured in **big blinds** (or in % of the prize pool under ICM).
+5. **The verdict.** Over many matches, the Results tab separates skill from **variance**, so you only trust a difference once the numbers are big enough.
+
+---
+
+## 4. What you see on screen
 
 The app is designed for a **second monitor**, with big, readable text and everything one key away.
 
@@ -125,7 +196,7 @@ The app is designed for a **second monitor**, with big, readable text and everyt
 
 ---
 
-## 4. How it decides: the maths, explained simply
+## 5. How it decides: the maths, explained simply
 
 When it's your turn, the engine works through four steps:
 
@@ -168,7 +239,7 @@ Every formula and threshold, explained in plain words, is in **[HOW-IT-WORKS.md]
 
 ---
 
-## 5. The AI coach: a second pair of eyes on your opponents
+## 6. The AI coach: a second pair of eyes on your opponents
 
 The maths engine is precise, but it doesn't know *people*. It can't tell that one opponent bluffs on every last card, or that another never folds once they've put chips in.
 
@@ -214,9 +285,9 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 
 ---
 
-## 6. What I learned from real tests
+## 7. What I learned from real tests
 
-### 6.1 How the tests were set up
+### 7.1 How the tests were set up
 
 * **Who:** I played real Spin & Go sessions on a private test site, against three friends who knew about the tool and agreed to take part.
 * **Who typed:** I entered every hand into Spin Advisor as it happened.
@@ -240,14 +311,14 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 * **Middle:** hands where the advice was followed vs ignored, and the three session types side by side.
 * **Below:** each player's chips hand by hand, and the full hand log.
 
-### 6.2 What worked
+### 7.2 What worked
 
 * ✅ **The maths is fast and checked:** about 5 to 30 thousandths of a second per decision, and its all-in charts match published reference charts.
 * ✅ **The advice is easy to read:** a big coloured box with one line of explanation.
 * ✅ **The coach backs up its reads with evidence**, such as how often a player raises and how many hands that's based on, and it says when it's unsure.
 * ✅ **Everything is recorded**, so afterwards you can see exactly which kinds of decisions went wrong.
 
-### 6.3 The real problem: time ⏱️
+### 7.3 The real problem: time ⏱️
 
 **In Spin & Go, time is the most important variable, and manual entry can't keep up.**
 
@@ -263,7 +334,7 @@ In practice:
 * **I sometimes missed moves.** When the action was fast, I sometimes forgot to type an opponent's action. Then the tool's picture of the table was wrong, and so was its advice. *Garbage in, garbage out.*
 * **The AI coach adds more waiting.** Its answer takes a few seconds to arrive, on top of the typing, and the decision clock keeps running meanwhile.
 
-### 6.4 My conclusion
+### 7.4 My conclusion
 
 > Spin Advisor works as a **lab and a study tool**. It's great for measuring decisions, reviewing hands, learning ranges and testing ideas at a slower pace. But **for real-time play at Spin & Go speed, typing everything by hand is the bottleneck.** In its current form, the project is mostly **theoretical and experimental**.
 
@@ -283,7 +354,7 @@ Match results are extremely noisy. Proving that a player went from winning 33% o
 
 ---
 
-## 7. Why it doesn't read the screen, on purpose
+## 8. Why it doesn't read the screen, on purpose
 
 The obvious fix for the speed problem is to let the computer **read the poker table automatically**. Screen-reading software (OCR, "optical character recognition") could capture the cards and bets the moment they appear. With no typing, there'd be no delay and no missed moves.
 
@@ -298,11 +369,11 @@ So Spin Advisor stays **manual-entry only**:
 * it doesn't connect to any poker software;
 * it never clicks or bets for you.
 
-The speed limit described in section 6 is the price of keeping it ethical, and I think that's the right trade-off.
+The speed limit described in section 7 is the price of keeping it ethical, and I think that's the right trade-off.
 
 ---
 
-## 8. Will it make you money? Honestly: not necessarily
+## 9. Will it make you money? Honestly: not necessarily
 
 This project is about **learning and measurement, not a promise of profit.**
 
@@ -310,16 +381,16 @@ This project is about **learning and measurement, not a promise of profit.**
 * **Luck dominates.** The prize multiplier is random, and the big prizes are rare. Hundreds of games can go well or badly by chance alone.
 * **"Unbeatable" isn't "most profitable".** The Nash strategy can't be exploited, but it doesn't squeeze the most out of weak opponents. Against strong players, the edge it gives is small.
 * **After the flop, it's a good guide, not the truth.** That part of the engine uses sensible rules, not a full poker "solver".
-* **A great week proves little.** Small samples lie (see section 6).
+* **A great week proves little.** Small samples lie (see section 7).
 * **Friends aren't strangers.** What works against three people you know may not work online.
 * **The AI coach costs a few cents per question.** That adds up at low stakes.
-* **Using it while playing for real money is against site rules** (see sections 7 and 9). The honest way to profit from it is to **study with it and become a better player**.
+* **Using it while playing for real money is against site rules** (see sections 8 and 10). The honest way to profit from it is to **study with it and become a better player**.
 
 **Bottom line:** used well, it can make you a sounder, more self-aware player. It can't beat the fees and the luck for you.
 
 ---
 
-## 9. Where it's OK to use
+## 10. Where it's OK to use
 
 | Situation | OK? |
 |---|---|
@@ -332,7 +403,7 @@ Always check the rules of the platform you play on. Responsibility lies with the
 
 ---
 
-## 10. How to train with it: from beginner towards pro
+## 11. How to train with it: from beginner towards pro
 
 No tool turns anyone into a professional. What Spin Advisor *can* do is make your mistakes **visible and measurable**. That's the core of deliberate practice.
 
@@ -344,7 +415,7 @@ No tool turns anyone into a professional. What Spin Advisor *can* do is make you
 
 ---
 
-## 11. Privacy and security
+## 12. Privacy and security
 
 * **Your data stays on your computer.** Everything is saved in your browser until you export it. There's no server, no login and no tracking.
 * **The AI coach is optional.** When it's on, it receives only cards, numbers and the labels *Hero* / *Opponent A* / *Opponent B*, never real names.
@@ -360,7 +431,7 @@ No tool turns anyone into a professional. What Spin Advisor *can* do is make you
 
 ---
 
-## 12. Quick keyboard guide
+## 13. Quick keyboard guide
 
 Everything works from the keyboard. A yellow outline always shows **whose turn it is**, and the keys act for that player.
 
@@ -380,7 +451,7 @@ Everything works from the keyboard. A yellow outline always shows **whose turn i
 
 ---
 
-## 13. Under the hood: for developers
+## 14. Under the hood: for developers
 
 **No framework, no build step, no server.** It's plain HTML, CSS and JavaScript, so you can open `index.html` and it runs, even straight from your disk.
 
@@ -422,10 +493,10 @@ tools/test-engine.js    engine test suite
 
 ---
 
-## 14. Limitations, credits and licence
+## 15. Limitations, credits and licence
 
 **Limitations:**
-* **Manual entry is the main limit.** It's too slow for real-time Spin & Go, and one missed action makes the advice wrong (see section 6). `Z` (undo) helps fix mistakes.
+* **Manual entry is the main limit.** It's too slow for real-time Spin & Go, and one missed action makes the advice wrong (see section 7). `Z` (undo) helps fix mistakes.
 * **The 3-player "unbeatable" tables are approximations.** They assume equal stacks, and estimate 3-way all-ins from 2-way results. Live advice relies on the simulations, not on the tables alone.
 * **After the flop, the engine follows sensible rules**, not a full game-theory solver.
 * **Opponent profiles need a few dozen hands** before they mean much.
@@ -439,6 +510,6 @@ tools/test-engine.js    engine test suite
   * Monte Carlo simulation;
   * Wilson confidence intervals.
 
-**Licence:** [MIT](LICENSE). You may use, copy, modify and share the code, as long as the licence notice stays with it. It comes with no warranty. The licence covers the code only: it doesn't change the fair-use rules in [section 9](#9-where-its-ok-to-use).
+**Licence:** [MIT](LICENSE). You may use, copy, modify and share the code, as long as the licence notice stays with it. It comes with no warranty. The licence covers the code only: it doesn't change the fair-use rules in [section 10](#10-where-its-ok-to-use).
 
 *Educational and research project. Not affiliated with any poker site or with Anthropic.*

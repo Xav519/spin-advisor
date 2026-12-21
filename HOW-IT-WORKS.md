@@ -62,7 +62,7 @@ flowchart TB
     API -- "structured answer" --> PANEL[Purple coach panel]
 ```
 
-**The real-world limit.** The engine is instant, but *you* are its input: every card and every action must be typed by hand. In my real tests at Spin & Go speed, that was too slow. It put me under time pressure, and I sometimes missed an opponent's move, which made the advice for that hand wrong. Reading the screen automatically would remove the typing, but it's deliberately left out, because poker sites forbid it (README, sections 6 and 7). So Spin Advisor is mainly a **study and research tool**.
+**The real-world limit.** The engine is instant, but *you* are its input: every card and every action must be typed by hand. In my real tests at Spin & Go speed, that was too slow. It put me under time pressure, and I sometimes missed an opponent's move, which made the advice for that hand wrong. Reading the screen automatically would remove the typing, but it's deliberately left out, because poker sites forbid it (README, sections 7 and 8). So Spin Advisor is mainly a **study and research tool**.
 
 ---
 
