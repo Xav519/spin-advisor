@@ -40,13 +40,14 @@ It runs entirely in your browser. There's nothing to install, no account to crea
 6. [The AI coach: a second pair of eyes on your opponents](#6-the-ai-coach-a-second-pair-of-eyes-on-your-opponents)
 7. [What I learned from real tests](#7-what-i-learned-from-real-tests)
 8. [Why it doesn't read the screen, on purpose](#8-why-it-doesnt-read-the-screen-on-purpose)
-9. [Will it make you money? Honestly: not necessarily](#9-will-it-make-you-money-honestly-not-necessarily)
-10. [Where it's OK to use](#10-where-its-ok-to-use)
-11. [How to train with it: from beginner towards pro](#11-how-to-train-with-it-from-beginner-towards-pro)
-12. [Privacy and security](#12-privacy-and-security)
-13. [Quick keyboard guide](#13-quick-keyboard-guide)
-14. [Under the hood: for developers](#14-under-the-hood-for-developers)
-15. [Limitations, credits and licence](#15-limitations-credits-and-licence)
+9. [What if someone used it to cheat? Detection, real cases, and why it's not worth it](#9-what-if-someone-used-it-to-cheat-detection-real-cases-and-why-its-not-worth-it)
+10. [Will it make you money? Honestly: not necessarily](#10-will-it-make-you-money-honestly-not-necessarily)
+11. [Where it's OK to use](#11-where-its-ok-to-use)
+12. [How to train with it: from beginner towards pro](#12-how-to-train-with-it-from-beginner-towards-pro)
+13. [Privacy and security](#13-privacy-and-security)
+14. [Quick keyboard guide](#14-quick-keyboard-guide)
+15. [Under the hood: for developers](#15-under-the-hood-for-developers)
+16. [Limitations, credits and licence](#16-limitations-credits-and-licence)
 
 👉 **To install and run it, see [Setup.md](Setup.md).** It takes 2 minutes without the AI coach.
 
@@ -376,9 +377,59 @@ So Spin Advisor stays **manual-entry only**:
 
 The speed limit described in section 7 is the price of keeping it ethical, and I think that's the right trade-off.
 
+## 9. What if someone used it to cheat? Detection, real cases, and why it's not worth it
+
+### 9.1 What cheating with it would look like
+
+Cheating would mean keeping Spin Advisor (or any tool like it) open while playing for **real money** on a poker site, and following its advice as each hand happens. This is called **real-time assistance (RTA)**.
+
+It's cheating because the other players don't know. They think they're playing against a person, but they're really playing against a person plus a calculator. Every poker site forbids it, whether the help comes from screen-reading software, a chart, or someone typing the hand in by hand.
+
+### 9.2 How poker sites catch it
+
+| Method | In plain words | Example |
+|---|---|---|
+| **Comparing play with near-perfect play** | Over thousands of hands, sites compare a player's decisions with what a **solver** (a program that works out near-perfect poker play) would do. People make human mistakes. Someone who almost never does stands out | GGPoker works with GTO Wizard, a popular poker study program, whose *Fair Play Check* shows whether a situation was looked up in the program while the hand was being played |
+| **Timing and mouse movement** | How long each decision takes, and how the mouse moves. Someone looking things up is slow in hard spots, at a steady rhythm | PokerStars says it started by studying how players use their mouse, and now watches hundreds of decisions per player as they happen |
+| **Scanning the computer** | The poker program checks what else is running on the computer, and flags known helper tools | A known helper program open next to the poker table |
+| **Player reports and human review** | Opponents report suspicious players. Security staff then review the hands, and may ask for a video or phone call | In 2024, players who suspected a World Series of Poker (WSOP) online winner ran their own checks and reported him. His account was suspended while it was investigated. He denied cheating |
+| **Streams and videos** | Many players film or broadcast their games. A helper tool on screen is evidence | In 2025, WPT Global banned a player after viewers saw strategy charts on his screen during a live broadcast |
+| **Automatic alerts plus security teams** | Software flags unusual accounts as they play, then specialists investigate | PokerStars says it finds more than 95% of cases itself, before anyone reports them |
+
+**Typing by hand wouldn't hide it.** A manual tool like Spin Advisor only avoids one of these checks: the computer scan, because nothing reads the screen. The others are exactly what it would set off:
+* its advice is calculated, so following it makes your play look like a calculator's, which is what the statistics look for;
+* typing every action takes seconds, at a regular rhythm, which is what the timing checks look for;
+* a second screen full of advice is obvious on any video.
+
+### 9.3 Real cases
+
+| When | What happened | Source |
+|---|---|---|
+| Sept 2020 | **GGPoker** banned 40 accounts for real-time assistance and confiscated **$1,175,305** from 13 of them. Another 40 accounts were warned | [PokerNews](https://www.pokernews.com/news/2020/09/ggpoker-responds-cheating-scandal-38050.htm) |
+| July 2022 | **PokerStars** announced that players banned online for cheating are also barred from its live events | [PokerNews](https://www.pokernews.com/news/2022/07/pokerstars-online-poker-cheaters-ban-41542.htm) |
+| Oct 2023 | **PokerStars** described its zero-tolerance policy: permanent bans, account balances confiscated, and cheated players compensated | [PokerNews](https://www.pokernews.com/news/2023/10/pokerstars-battle-against-real-time-assistance-44628.htm) |
+| Mar 2025 | **GGPoker**, working with **GTO Wizard**, banned 31 accounts. Asked whether they would also be kept out of the WSOP, GGPoker's integrity ambassador Fedor Holz replied: *"That's the plan, and that's what will happen."* GGPoker hadn't officially confirmed it at the time | [PokerNews](https://www.pokernews.com/news/2025/03/ggpoker-and-gto-wizard-team-up-to-keep-poker-fair-48110.htm), [PokerNews](https://www.pokernews.com/news/2025/03/fedor-holz-hints-at-wsop-bans-for-ggpoker-rule-breakers-48061.htm) |
+| Apr 2025 | **partypoker** reported more than 2,500 accounts permanently banned and more than $2.3 million confiscated and given back to honest players. Online cheaters are also banned from its live events | [PokerNews](https://www.pokernews.com/news/2025/04/partypoker-blacklist-cheaters-banned-48309.htm) |
+| May 2025 | **WPT Global** banned a player who broadcast his games, after viewers spotted strategy charts on his screen | [PokerNews](https://www.pokernews.com/news/2025/05/wpt-global-bans-poker-streamer-48544.htm) |
+| June 2025 | **WPT Global** published its first cheating report: 50 banned accounts, and $166,885 seized between January and May 2025, all given back to the players affected | [Pokerfuse](https://pokerfuse.com/news/poker-room-news/222292-wpt-global-shares-first-ever-cheating-report/) |
+| Sept 2026 | **ACR Poker:** a video showed a player using a real-time assistance tool at ACR's tables. It had been posted by the tool's own makers, to advertise it. ACR opened an investigation, and its CEO said: *"We catch you, we ban you for life."* | [Poker.org](https://www.poker.org/latest-news/blatant-cheating-chris-moneymaker-reacts-to-viral-video-as-acr-issues-statement-adAZn5L0Q7E5/) |
+
+### 9.4 Why it's not worth it
+
+* **Banned for good.** Sites close cheating accounts permanently.
+* **The money is taken.** Balances are confiscated and given back to the players who were cheated.
+* **Live events too.** PokerStars and partypoker bar online cheaters from their live tournaments, and GGPoker has said the same for the WSOP.
+* **It becomes public.** Cases end up in the poker press, sometimes with the player's name, and videos spread fast.
+* **The edge is small anyway.** The site's fee and luck already eat most of it: with a 7% fee, you need to win 35.8% of matches just to break even (section 10).
+* **Detection keeps improving.** Every case teaches the security teams something, and makers of study tools, like GTO Wizard, now help the sites.
+
+### 9.5 My take
+
+> Personally, like everyone, I like making money. What I enjoy most is finding solutions with new technology like AI: using my skills to earn money, discover new things, or help humanity move forward. Here, both sides keep getting better: the cheaters attacking the sites (the "red team") and the sites' security teams defending them (the "blue team"). The realistic result would be a small profit at best, for a big risk. My time is better invested elsewhere, and I'd recommend the same to anyone reading this.
+
 ---
 
-## 9. Will it make you money? Honestly: not necessarily
+## 10. Will it make you money? Honestly: not necessarily
 
 This project is about **learning and measurement, not a promise of profit.**
 
@@ -389,13 +440,13 @@ This project is about **learning and measurement, not a promise of profit.**
 * **A great week proves little.** Small samples lie (see section 7).
 * **Friends aren't strangers.** What works against three people you know may not work online.
 * **The AI coach costs a few cents per question.** That adds up at low stakes.
-* **Using it while playing for real money is against site rules** (see sections 8 and 10). The honest way to profit from it is to **study with it and become a better player**.
+* **Using it while playing for real money is against site rules** (see sections 8, 9 and 11). The honest way to profit from it is to **study with it and become a better player**.
 
 **Bottom line:** used well, it can make you a sounder, more self-aware player. It can't beat the fees and the luck for you.
 
 ---
 
-## 10. Where it's OK to use
+## 11. Where it's OK to use
 
 | Situation | OK? |
 |---|---|
@@ -408,7 +459,7 @@ Always check the rules of the platform you play on. Responsibility lies with the
 
 ---
 
-## 11. How to train with it: from beginner towards pro
+## 12. How to train with it: from beginner towards pro
 
 No tool turns anyone into a professional. What Spin Advisor *can* do is make your mistakes **visible and measurable**. That's the core of deliberate practice.
 
@@ -420,7 +471,7 @@ No tool turns anyone into a professional. What Spin Advisor *can* do is make you
 
 ---
 
-## 12. Privacy and security
+## 13. Privacy and security
 
 * **Your data stays on your computer.** Everything is saved in your browser until you export it. There's no server, no login and no tracking.
 * **The AI coach is optional.** When it's on, it receives only cards, numbers and the labels *Hero* / *Opponent A* / *Opponent B*, never real names.
@@ -436,7 +487,7 @@ No tool turns anyone into a professional. What Spin Advisor *can* do is make you
 
 ---
 
-## 13. Quick keyboard guide
+## 14. Quick keyboard guide
 
 Everything works from the keyboard. A yellow outline always shows **whose turn it is**, and the keys act for that player.
 
@@ -456,7 +507,7 @@ Everything works from the keyboard. A yellow outline always shows **whose turn i
 
 ---
 
-## 14. Under the hood: for developers
+## 15. Under the hood: for developers
 
 **No framework, no build step, no server.** It's plain HTML, CSS and JavaScript, so you can open `index.html` and it runs, even straight from your disk.
 
@@ -498,7 +549,7 @@ tools/test-engine.js    engine test suite
 
 ---
 
-## 15. Limitations, credits and licence
+## 16. Limitations, credits and licence
 
 **Limitations:**
 * **Manual entry is the main limit.** It's too slow for real-time Spin & Go, and one missed action makes the advice wrong (see section 7). `Z` (undo) helps fix mistakes.
@@ -515,6 +566,6 @@ tools/test-engine.js    engine test suite
   * Monte Carlo simulation;
   * Wilson confidence intervals.
 
-**Licence:** [MIT](LICENSE). You may use, copy, modify and share the code, as long as the licence notice stays with it. It comes with no warranty. The licence covers the code only: it doesn't change the fair-use rules in [section 10](#10-where-its-ok-to-use).
+**Licence:** [MIT](LICENSE). You may use, copy, modify and share the code, as long as the licence notice stays with it. It comes with no warranty. The licence covers the code only: it doesn't change the fair-use rules in [section 11](#11-where-its-ok-to-use).
 
 *Educational and research project. Not affiliated with any poker site or with Anthropic.*

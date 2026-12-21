@@ -759,7 +759,7 @@ Luck dominates small samples: the plain explanation is in the [README, section 3
 
 ## 10. Limits to keep in mind
 
-The main limits (manual entry, approximate 3-player tables, rule-based play after the flop, opponent profiles that need time, a coach that can be wrong) are listed in the [README, section 15](README.md#15-limitations-credits-and-licence). The technical details behind them:
+The main limits (manual entry, approximate 3-player tables, rule-based play after the flop, opponent profiles that need time, a coach that can be wrong) are listed in the [README, section 16](README.md#16-limitations-credits-and-licence). The technical details behind them:
 
 * **Missed or mistyped actions.** Check *This hand, step by step* against the real table, and use `Z` to undo. For relaxed study, replay hands after the session.
 * **The 3-player Nash tables.** They assume equal stacks and Chip EV, and estimate 3-way all-ins from 2-way results. They're a starting point for ranges; live advice comes from the simulations.
@@ -785,7 +785,7 @@ The main limits (manual entry, approximate 3-player tables, rule-based play afte
 
 ## 12. For developers: files and functions
 
-The overview (no framework, no build step, no server) and the short file list are in the [README, section 14](README.md#14-under-the-hood-for-developers). All scripts share one `SA` namespace, which is why the page even works straight from disk.
+The overview (no framework, no build step, no server) and the short file list are in the [README, section 15](README.md#15-under-the-hood-for-developers). All scripts share one `SA` namespace, which is why the page even works straight from disk.
 
 ### 12.1 Files
 
