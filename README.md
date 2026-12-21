@@ -349,7 +349,20 @@ To cut out luck, every set of cards is played three times with the seats rotated
 
 **One leak the engine doesn't see.** A second script, `tools/coach-benchmark.js`, adds a bot that bluffs the last card with most of its weak hands. In 300 simulated spots where the hero faced that bot's last bet, the engine folded 255 times, and calling would have won 89 of those. Overall, "always call" and the engine came out even (+0.01 chips per spot in favour of calling, 95% range -0.48 to +0.50), so the engine isn't losing much, but it isn't taking advantage of the habit either.
 * **Why:** the engine's opponent tracker only adjusts the before-the-flop charts. After the flop, it assumes a bet comes from the stronger part of a player's hands, whoever the player is, so a bluffing habit never changes its read.
-* **What the coach adds:** this is exactly the kind of habit the AI coach is meant to catch from a player's history. The same script compares the engine with the coach on those spots, but it calls the paid API, so it hasn't been run yet (how to run it: [Setup, section 8.1](Setup.md#81-running-the-benchmarks)).
+* **What the coach adds:** this is exactly the kind of habit the AI coach is meant to catch from a player's history, so the same script asked it about those spots too.
+
+**The AI coach on the same 300 spots** (also simulated; one question per spot to Claude Haiku 5.5, run on 2026-12-21, full details in [docs/coach-benchmark-results.md](docs/coach-benchmark-results.md)):
+
+| Decision | Chips won per spot (BB) | 95% range |
+|---|---|---|
+| Engine alone | +1.53 | +0.74 to +2.32 |
+| Engine + AI coach | +1.62 | +0.81 to +2.43 |
+| Always call | +1.54 | +0.61 to +2.47 |
+
+* ⚠️ **The coach did slightly better, but its +0.09 BB edge is not significant yet.** Coach minus engine: +0.09 chips per spot, 95% range -0.07 to +0.25. The range includes zero, so the difference could be luck. It needs more spots to prove anything.
+* **They mostly agreed:** the same decision on 270 of 300 spots. On the 30 where they disagreed, the coach's choice did better 8 times, the engine's 6 times, and it made no difference in the other 16.
+* **Why that range is narrower than the rows above:** both were scored on exactly the same cards, so most of the luck cancels out.
+* **Cost:** about $0.36 for all 300 questions. How to run it yourself: [Setup, section 8.1](Setup.md#81-running-the-benchmarks).
 
 **What it doesn't show:** how the engine does against real people, who adapt and don't follow fixed rules. That still needs the live tests.
 
@@ -380,7 +393,7 @@ The local tests, typing simulated hands at the pace of a real game, made two pro
 
 > Spin Advisor works as a **lab and a study tool**. It's great for measuring decisions, reviewing hands, learning ranges and testing ideas at a slower pace. But **for real-time play at Spin & Go speed, typing everything by hand is the bottleneck.** In its current form, the project is mostly **theoretical and experimental**.
 
-The simulation benchmark (section 7.2) shows the engine's advice wins against simple bots, but no live sessions have been played yet, so there are no results against real people. The table below will be filled in once the live tests are done, and it will take many matches to prove anything (see the sample-size note below).
+The simulation benchmark (section 7.2) shows the engine's advice wins against simple bots, and that the coach may add a little against a clear leak (not proven yet), but no live sessions have been played yet, so there are no results against real people. The table below will be filled in once the live tests are done, and it will take many matches to prove anything (see the sample-size note below).
 
 | Session type | Sessions | Matches | Win % (95% range) | Chips won per hand (BB) | Followed the advice |
 |---|---|---|---|---|---|

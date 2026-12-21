@@ -23,6 +23,9 @@
 //   node tools/coach-benchmark.js --offline --calls 300
 // compares the engine with "always call" on the same spots, with no API call
 // and no key needed (free, a few minutes).
+//   node tools/coach-benchmark.js --estimate
+// finds the spots and prints the estimated cost of the real run, then stops
+// (no API call, no key needed).
 //
 // SAFETY AND COST
 // * The API key is read ONLY from the ANTHROPIC_API_KEY environment variable.
@@ -57,6 +60,7 @@ function args() {
     iters: Number(o.iters) || 1500,
     out: o.out || path.join(__dirname, '..', 'docs', 'coach-benchmark-results.md'),
     offline: !!o.offline,
+    estimate: !!o.estimate,
   };
 }
 
@@ -167,6 +171,23 @@ async function askCoach(api, opt, payload) {
   return { advice: res.parsed_output, cost, usage, model: res.model };
 }
 
+/* ---------------- cost estimate ---------------- */
+// Input tokens from the real size of the collected questions (about 3.5
+// characters per token); typical output from the coach's usual answer length;
+// worst case if every answer used the full 16,000-token limit. Prompt caching
+// can only make the real cost lower.
+function estimateCost(opt, spots) {
+  const P = SA.Coach.PRICES[opt.model];
+  const inTok = spots.reduce((a, s) => a + Math.ceil((SA.Coach.SYSTEM.length + JSON.stringify(SA.Coach.SCHEMA).length + JSON.stringify(s.payload).length) / 3.5) + 300, 0);
+  return { inTok, typical: (inTok * P[0] + spots.length * 2000 * P[3]) / 1e6, worst: (inTok * P[0] + spots.length * 16000 * P[3]) / 1e6 };
+}
+function printEstimate(opt, spots, handsSeen) {
+  const c = estimateCost(opt, spots);
+  console.log(`\nFound ${spots.length} spots in ${handsSeen} simulated hands.`);
+  console.log(`Model: ${opt.model}, effort: ${opt.effort}, questions: ${spots.length} (one per spot), about ${Math.round(c.inTok / spots.length)} input tokens each.`);
+  console.log(`Estimated cost: about $${c.typical.toFixed(3)} (at most $${c.worst.toFixed(3)} if every answer used the full token limit).`);
+}
+
 /* ---------------- helpers ---------------- */
 const meanCI = (xs) => {
   const n = xs.length; if (!n) return { mean: 0, lo: 0, hi: 0 };
@@ -194,6 +215,14 @@ async function main() {
     console.log(`The engine folded ${r.folds} times; calling would have won ${r.foldsThatWouldWin} of those.`);
     return;
   }
+  if (opt.estimate) {
+    if (!SA.Coach.PRICES[opt.model]) { console.error(`Unknown model "${opt.model}". Use --model haiku, sonnet or opus.`); process.exit(1); }
+    console.log(`Cost estimate only (no API, no key): collecting up to ${opt.calls} river spots...`);
+    const { spots, handsSeen } = collectSpots(opt);
+    printEstimate(opt, spots, handsSeen);
+    console.log('Nothing was sent.');
+    return;
+  }
   // The key is read once, from the environment only, and kept in this variable.
   // It is never printed. Any error text is scrubbed of it before being shown.
   const KEY = process.env.ANTHROPIC_API_KEY || '';
@@ -213,16 +242,7 @@ async function main() {
   const { spots, handsSeen, ctx } = collectSpots(opt);
   if (!spots.length) { console.error('No qualifying spots were found. Try a lower --warmup.'); process.exit(1); }
 
-  // Cost estimate: input from the real size of the collected questions;
-  // typical output from the coach's usual answer length; worst case if every
-  // answer used the full 16,000-token limit.
-  const P = SA.Coach.PRICES[opt.model];
-  const inTok = spots.reduce((a, s) => a + Math.ceil((SA.Coach.SYSTEM.length + JSON.stringify(SA.Coach.SCHEMA).length + JSON.stringify(s.payload).length) / 3.5) + 300, 0);
-  const typical = (inTok * P[0] + spots.length * 2000 * P[3]) / 1e6;
-  const worst = (inTok * P[0] + spots.length * 16000 * P[3]) / 1e6;
-  console.log(`\nFound ${spots.length} spots in ${handsSeen} simulated hands.`);
-  console.log(`Model: ${opt.model}, effort: ${opt.effort}, questions: ${spots.length} (one per spot).`);
-  console.log(`Estimated cost: about $${typical.toFixed(3)} (at most $${worst.toFixed(3)} if every answer used the full token limit).`);
+  printEstimate(opt, spots, handsSeen);
   if (!(await confirm('Type yes to send these questions to the Anthropic API: '))) { console.log('Cancelled. Nothing was sent.'); return; }
 
   const api = makeClient(KEY);
@@ -290,7 +310,8 @@ function summarise(opt, rows, cost, failed, handsSeen) {
     `* **Agreement:** ${rows.length - dis.length} of ${rows.length} spots. On the ${dis.length} disagreements, the coach's choice did better ${coachBetter} times and the engine's ${engBetter} times.`,
     `* **Answers:** ${rows.length} usable, ${failed} without a usable answer. Estimated cost: $${cost.toFixed(3)}.`,
     '',
-    '**Caveats:** a few dozen spots is a small sample, and one simple bot is not a person. This tests one narrow question: can the coach use an opponent\'s history to correct the engine against a clear leak?',
+    `**Caveats:** ${rows.length} spots is still a small sample, and one simple bot is not a person.`,
+    ' This tests one narrow question: can the coach use an opponent\'s history to correct the engine against a clear leak?',
     '',
   ].join('\n');
   return { text, md };
