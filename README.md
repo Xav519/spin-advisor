@@ -26,7 +26,7 @@
 
 It runs entirely in your browser. There's nothing to install, no account to create, and no data sent anywhere, except to the AI coach when you choose to switch it on.
 
-> **Main finding so far:** I didn't have time to test it with friends who had agreed to take part, so I ran local tests (simulations) instead. They show that the maths and the coach work, but typing a whole hand by hand is **too slow for the speed of real Spin & Go games**, and one missed action makes the advice wrong. That makes Spin Advisor a **study and research tool**, not something to play live with. Section 7 explains what the testing showed, and why I deliberately did *not* make it read the screen automatically.
+> **Main finding so far:** I didn't have time to test it with friends who had agreed to take part, so I ran local tests (simulations) instead. They show that the maths and the coach work, and a simulation benchmark shows that following the engine's advice beats simple computer players (section 7.2). But typing a whole hand by hand is **too slow for the speed of real Spin & Go games**, and one missed action makes the advice wrong. That makes Spin Advisor a **study and research tool**, not something to play live with. Section 7 explains what the testing showed, and why I deliberately did *not* make it read the screen automatically.
 
 ---
 
@@ -296,6 +296,7 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 ### 7.1 How it was tested
 
 * **So far: local tests (simulations).** I didn't have time to test it with friends who had agreed to take part, so I ran local tests instead: simulated hands typed into Spin Advisor, not real games. They check that the rules, the maths, the coach and the records all work, and show how long it takes to enter a hand.
+* **Simulation benchmark: does following the engine win?** A script plays thousands of simulated matches in which one seat always does what the engine says, against simple computer players ("bots"). Results are in section 7.2.
 * **Planned: live tests with friends who agree to take part.** The next step is private games on a test site, with players who know about the tool and agree to take part. These haven't been played yet.
 * **Three kinds of session,** planned for the live tests:
 
@@ -317,14 +318,49 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 * **Middle:** hands where the advice was followed vs ignored, and the three session types side by side.
 * **Below:** each player's chips hand by hand, and the full hand log.
 
-### 7.2 What worked
+### 7.2 Simulation benchmark: does following the engine win?
+
+> ⚠️ **These are simulated results, not results against real people.** The opponents are simple bots with fixed habits. They show the engine plays soundly and punishes obvious mistakes, not that it gives an edge against real players.
+
+**How it works.** `tools/benchmark.js` plays complete 3-player Spin & Go matches on this computer, using the app's own rules and engine. One seat, the hero, always follows the engine's advice, exactly like pressing Enter. The two other seats are bots:
+
+* **Nash:** plays the all-in charts the app stores (the "fair" strategy that can't be easily beaten).
+* **Tight:** the same, but plays only half as many hands (folds too much).
+* **Loose:** calls all-ins with far too many hands (calls too much).
+* **Random:** picks any legal action at random.
+
+To cut out luck, every set of cards is played three times with the seats rotated, so the hero gets each player's cards once ("duplicate deals"). The game uses the app's defaults: 500 chips each, blinds from 10/20 rising every 6 hands, winner takes all.
+
+**Results: 10,002 simulated matches per opponent mix** (run on 2026-12-20, full details in [docs/benchmark-results.md](docs/benchmark-results.md)):
+
+| Opponents | Hero win rate | 95% range | Chips won per hand (BB) | 95% range |
+|---|---|---|---|---|
+| Two Nash bots | **36.0%** | 35.1% to 37.0% | **+0.11** | +0.09 to +0.14 |
+| Two tight bots | **49.0%** | 48.0% to 49.9% | **+0.24** | +0.23 to +0.25 |
+| Two loose bots | **39.9%** | 38.9% to 40.8% | **+0.29** | +0.25 to +0.33 |
+| Two random bots | **47.8%** | 46.8% to 48.8% | **+0.55** | +0.51 to +0.59 |
+| One tight, one loose | **41.8%** | 40.8% to 42.8% | **+0.20** | +0.17 to +0.22 |
+
+**What it shows:**
+* ✅ **The engine beats every bot mix.** In every row the whole 95% range is above the 33.3% you'd get by chance, and above zero chips per hand.
+* ✅ **It punishes mistakes.** Against bots that fold too much it wins about half of all matches, because it keeps stealing the blinds.
+* ⚠️ **Against sound play the edge is small.** Against two Nash bots it wins 36.0%. With a 7% site fee you need 35.8% just to break even (section 10), so that edge would barely cover the fee, and the 95% range dips below it. Part of this edge probably comes from the Nash bots' simple play after the flop, which the all-in charts don't cover.
+* ⚠️ **Calling stations are slower to beat.** Against loose bots the hero wins more chips per hand than against tight bots (+0.29 vs +0.24) but a lower share of matches: when a bot calls an all-in, luck decides more often, even with the better hand.
+
+**One leak the engine doesn't see.** A second script, `tools/coach-benchmark.js`, adds a bot that bluffs the last card with most of its weak hands. In 300 simulated spots where the hero faced that bot's last bet, the engine folded 255 times, and calling would have won 89 of those. Overall, "always call" and the engine came out even (+0.01 chips per spot in favour of calling, 95% range -0.48 to +0.50), so the engine isn't losing much, but it isn't taking advantage of the habit either.
+* **Why:** the engine's opponent tracker only adjusts the before-the-flop charts. After the flop, it assumes a bet comes from the stronger part of a player's hands, whoever the player is, so a bluffing habit never changes its read.
+* **What the coach adds:** this is exactly the kind of habit the AI coach is meant to catch from a player's history. The same script compares the engine with the coach on those spots, but it calls the paid API, so it hasn't been run yet (how to run it: [Setup, section 8.1](Setup.md#81-running-the-benchmarks)).
+
+**What it doesn't show:** how the engine does against real people, who adapt and don't follow fixed rules. That still needs the live tests.
+
+### 7.3 What worked
 
 * ✅ **The maths is fast and checked:** about 5 to 30 thousandths of a second per decision, and its all-in charts match published reference charts.
 * ✅ **The advice is easy to read:** a big coloured box with one line of explanation.
 * ✅ **The coach backs up its reads with evidence**, such as how often a player raises and how many hands that's based on, and it says when it's unsure.
 * ✅ **Everything is recorded**, so afterwards you can see exactly which kinds of decisions went wrong.
 
-### 7.3 The real problem: time ⏱️
+### 7.4 The real problem: time ⏱️
 
 **In Spin & Go, time is the most important variable, and manual entry can't keep up.**
 
@@ -340,11 +376,11 @@ The local tests, typing simulated hands at the pace of a real game, made two pro
 * **One missed action makes the advice wrong.** If an action is skipped or mistyped, the tool's picture of the table is wrong, and so is all the advice that follows. *Garbage in, garbage out.*
 * **The AI coach adds more waiting.** Its answer takes a few seconds to arrive, on top of the typing, and the decision clock keeps running meanwhile.
 
-### 7.4 My conclusion
+### 7.5 My conclusion
 
 > Spin Advisor works as a **lab and a study tool**. It's great for measuring decisions, reviewing hands, learning ranges and testing ideas at a slower pace. But **for real-time play at Spin & Go speed, typing everything by hand is the bottleneck.** In its current form, the project is mostly **theoretical and experimental**.
 
-No live sessions have been played yet, so there are no real results to report. The table below will be filled in once the live tests are done, and it will take many matches to prove anything (see the sample-size note below).
+The simulation benchmark (section 7.2) shows the engine's advice wins against simple bots, but no live sessions have been played yet, so there are no results against real people. The table below will be filled in once the live tests are done, and it will take many matches to prove anything (see the sample-size note below).
 
 | Session type | Sessions | Matches | Win % (95% range) | Chips won per hand (BB) | Followed the advice |
 |---|---|---|---|---|---|

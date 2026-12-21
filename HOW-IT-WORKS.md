@@ -690,7 +690,7 @@ Control, assisted, and assisted + AI coach: what the player sees in each, and wh
 
 ### 8.3 How the app judges a win rate
 
-Luck dominates small samples: the plain explanation is in the [README, section 3.6](README.md#36-fair-splits-and-luck), and how many matches a real test needs is in [section 7.4](README.md#74-my-conclusion).
+Luck dominates small samples: the plain explanation is in the [README, section 3.6](README.md#36-fair-splits-and-luck), and how many matches a real test needs is in [section 7.5](README.md#75-my-conclusion).
 
 * **The method.** The app computes the 95% confidence interval (the range the true win rate very likely lies in) with the **Wilson** method. For 10 wins in 25 matches, it runs from **23.4% to 59.3%**.
 * **"Significant".** The app marks a result as significant only when the whole interval sits above (or below) 33.3%. In the example above it doesn't, so the 40% proves nothing yet.

@@ -20,7 +20,7 @@ That's all you need for the maths advice. The rest of this page covers fine-tuni
 | [5. AI coach setup](#5-ai-coach-setup) | 15 min, once | only the coach |
 | [6. Running a real test session](#6-running-a-real-test-session) | — | the experiment |
 | [7. After the session](#7-after-the-session) | 3 min | the experiment |
-| [8. Developer tasks](#8-developer-tasks) | — | changing the code |
+| [8. Developer tasks](#8-developer-tasks) | — | changing the code, running the benchmarks |
 | [9. Troubleshooting](#9-troubleshooting) | — | when something's wrong |
 
 ---
@@ -32,7 +32,7 @@ That's all you need for the maths advice. The rest of this page covers fine-tuni
 * **A modern browser:** Chrome, Edge, Firefox or Safari, recent versions.
 * **A second monitor** (recommended). The layout uses three columns from 1450 px wide.
 * **Nothing else** to run the app: no server, no install, no account.
-* *Optional:* **Node.js 18+**, only to run the tests or regenerate the data tables.
+* *Optional:* **Node.js 18+**, only to run the tests, the benchmarks, or regenerate the data tables.
 * *Optional:* **Python 3**, only to serve the app on `http://localhost` (see 3).
 * *Optional:* an **Anthropic Claude Console account**, only for the AI coach (see 5).
 
@@ -222,6 +222,44 @@ node tools/build-data.js 2000      # regenerate js/data.js (~30 s): equity matri
 * No build step: edit a file and reload the page.
 * All scripts are classic `<script>` files sharing one `SA` namespace, so it works from `file://`.
 * The Anthropic SDK is bundled once into `js/vendor/anthropic-sdk.js` and loaded only when the coach is used.
+
+### 8.1 Running the benchmarks
+
+Both scripts play simulated matches on your computer, with the app's own rules and engine. What they measure, and the results so far, are in the [README, section 7.2](README.md#72-simulation-benchmark-does-following-the-engine-win). Run them from the project folder.
+
+**1. Engine benchmark: free, no internet, no key.**
+
+```bash
+node tools/benchmark.js                  # 10,000 matches per opponent mix (about 9 minutes on 16 cores)
+node tools/benchmark.js --matches 1500   # a quicker run
+```
+
+* It uses all but one CPU core and saves the results to `docs/benchmark-results.md`.
+* The same seed always gives exactly the same results. Add `--seed 2` for a different set of deals.
+* Other options: `--iters 1500` (simulations per decision), `--workers 8`, `--mixes nash,tight`.
+
+**2. Coach benchmark: calls the paid Claude API.**
+
+It plays against a bot with one hidden leak (it bluffs the last card too often), then asks the AI coach about the hard spots and compares its decisions with the engine's on exactly the same cards.
+
+First, a free check with no API and no key: how does the engine compare with simply always calling?
+
+```bash
+node tools/coach-benchmark.js --offline --calls 300
+```
+
+To ask the coach, set your API key **for this PowerShell window only**, then run the script:
+
+```powershell
+$env:ANTHROPIC_API_KEY = "sk-ant-..."     # paste your own key; it disappears when the window closes
+node tools/coach-benchmark.js            # 40 questions to Claude Haiku 5.5 by default
+```
+
+* **It asks before spending anything.** It finds the spots first, prints the estimated cost, and sends nothing until you type `yes`.
+* **The number of questions is capped:** `--calls 40` by default (maximum 500). `--model haiku|sonnet|opus` and `--effort low|medium|high` change the model and how hard it thinks.
+* **The key is read only from `ANTHROPIC_API_KEY`.** The script never prints, logs or saves it. If the variable is missing, it stops with a message saying how to set it.
+* Results are saved to `docs/coach-benchmark-results.md`, which contains no key.
+* When you're done, remove the key from the window with `Remove-Item Env:ANTHROPIC_API_KEY`, or just close it. Use a fresh key you can revoke afterwards, as in section 5.3.
 
 **Before pushing to GitHub:**
 ```bash

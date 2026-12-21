@@ -155,7 +155,7 @@
   // treat small samples as weak, and only answer with a legal move.
   // It contains no personal data.
   const SYSTEM = [
-    'You are a poker coach giving a live second opinion in a private 3-max Spin & Go research experiment (friends playing on a test site; the hero types each hand in by hand).',
+    'You are a poker coach giving a second opinion on a 3-player Spin & Go game (the hero types each hand in by hand).',
     'A math engine has already analysed the spot with Nash push/fold ranges, Monte Carlo equity against modelled ranges, exact side pots and ICM. Its numbers are reliable: do not redo them.',
     'Your job is to add what the engine cannot see well: the specific opponents. Use their observed tendencies (preflop and postflop stats with sample sizes), their recent hand lines, the bet sizes and line they have taken in this hand, and stack-pressure dynamics (who is short, who can bust whom, ICM pressure when payouts are not winner-take-all).',
     '',
@@ -212,6 +212,12 @@
     const label = {};
     let k = 0;
     st.seats.forEach((s, i) => { label[s.name] = i === st.heroSeat ? 'Hero' : 'Opponent ' + 'ABCDEFG'[k++]; });
+    // The engine's text can name players too (for example "27% equity vs Anna's
+    // betting range"), so real names are replaced inside it as well. Only whole
+    // words are replaced, longest names first, so "Al" never changes "call".
+    const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const names = Object.keys(label).filter(Boolean).sort((a, b) => b.length - a.length);
+    const scrub = (txt) => names.reduce((s, n) => s.replace(new RegExp('(^|[^\\w])' + escRe(n) + '(?![\\w])', 'g'), '$1' + label[n]), String(txt == null ? '' : txt));
     const L = table.legal();
     const nm = (i) => label[st.seats[i].name];
     const r1 = (x) => Math.round(x * 10) / 10;
@@ -243,9 +249,9 @@
       to_call: L.toCall, min_raise_to: L.canRaise ? L.minRaiseTo : null, max_raise_to: L.maxRaiseTo,
       action_history: st.actions.map((a) => `${a.street}: ${nm(a.seat)} ${a.action === 'post' ? 'posts' : a.action}${a.action === 'post' || a.action === 'call' ? ' ' + a.amount : a.to ? ' to ' + a.to : ''}`),
       engine: {
-        recommendation: rec.label, action_type: rec.category, raise_to: rec.amount || null,
-        rationale: rec.rationale,
-        numbers: (rec.details || []).reduce((m, d) => ((m[d.k] = d.v), m), {}),
+        recommendation: scrub(rec.label), action_type: rec.category, raise_to: rec.amount || null,
+        rationale: scrub(rec.rationale),
+        numbers: (rec.details || []).reduce((m, d) => ((m[d.k] = typeof d.v === 'string' ? scrub(d.v) : d.v), m), {}),
       },
       opponents,
     };
