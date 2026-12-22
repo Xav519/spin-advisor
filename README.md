@@ -600,7 +600,7 @@ It's cheating because the other players don't know. They think they're playing a
 
 ### 10.5 My take
 
-> Personally, like everyone, I like making money. What I enjoy most is finding solutions with new technology like AI: using my skills to earn money, discover new things, or help humanity move forward. Here, both sides keep getting better: the cheaters attacking the sites (the "red team") and the sites' security teams defending them (the "blue team"). The realistic result would be a small profit at best, for a big risk. My time is better invested elsewhere, and I'd recommend the same to anyone reading this.
+> Using a tool like this at real tables is cheating, and I won't do it. The other players think they're facing one person, not a person plus a calculator and an AI. I built Spin Advisor to learn, to measure what AI really adds, and to show a risk that platforms should prepare for. Attackers and defenders both keep improving, and I want my work to help the defenders.
 
 ---
 
