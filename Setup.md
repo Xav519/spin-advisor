@@ -165,7 +165,7 @@ Skip this section if you only want the maths engine.
 > * **Split the roles.** One person plays; a second person (the operator) types everything into Spin Advisor.
 > * **Practise the keys** on a few dry-run hands first, until typing a hand is automatic.
 > * **Choose a slower pace where you can**, e.g. a private test game with longer timers. Or use the tool to **replay and review hands afterwards**, where time doesn't matter.
-> * **Treat the AI coach as optional in fast spots.** Its answer takes a few seconds to arrive. Act on the maths advice if time is short, and read the coach's opinion afterwards.
+> * **Treat the AI coach as optional in fast spots.** Its answer adds a wait. Act on the maths advice if time is short, and read the coach's opinion afterwards.
 
 ### 6.1 Before playing
 - [ ] Every participant knows the tool is used and agrees. This is a private game or test site, never real-money play on a commercial site.

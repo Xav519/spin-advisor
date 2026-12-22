@@ -26,7 +26,7 @@
 
 It runs entirely in your browser. There's nothing to install, no account to create, and no data sent anywhere, except to the AI coach when you choose to switch it on.
 
-> **Main finding so far.** I didn't have time to test it with friends who had agreed to take part, so I ran local tests (simulations) instead. **No real people were tested.** In those simulations:
+> **Main finding so far.** I haven't tested it with real people yet, so I ran local tests (simulations) instead. In those simulations:
 > * **The maths advice helps weak players a lot.** Simulated weak players who followed it every time won 7 to 13 percentage points more matches against simple computer players (about 11 to 13 against weak bots, 7 to 12 against solid Nash bots).
 > * **Against solid opponents it only breaks even after fees.** Following it every time won 36.0% of matches, and a 7% site fee needs 35.8% just to break even.
 > * **The AI coach adds a small extra edge,** tested with Claude Haiku only. On last-card decisions against bots with a habit, it won +0.18 big blinds per decision more than the maths alone (95% range +0.02 to +0.33). That's about 13% of the most that could be gained. Against a bot with no habit, it added almost nothing.
@@ -177,7 +177,7 @@ You don't need to know poker to follow this. Each idea gets one plain sentence, 
 
 **Variance.** Luck: in the short run, results can be far from what you'd get on average.
 * *Everyday example:* flip a normal coin 10 times and get 7 heads. That doesn't mean the coin is unfair; 10 flips just isn't enough to tell.
-* *In poker:* with three players, someone picked at random wins about 1 game in 3 (33.3%). Winning 10 games out of 25 (40%) looks better, but with so few games your real win rate could be anywhere from about **23% to 59%**. To reliably spot an improvement from 33% to 45%, you need roughly **130 games** played each way (with the advice and without).
+* *In poker:* with three players, someone picked at random wins about 1 game in 3 (33.3%). Winning 10 games out of 25 (40%) looks better, but with so few games your real win rate could be anywhere from about **23% to 59%**. To reliably spot an improvement from 33% to 45%, you need roughly **270 games** played each way (with the advice and without). Checking one win rate against a fixed 33.3% takes fewer, about 130, because only one side is uncertain.
 
 ### How it all fits together
 
@@ -281,7 +281,7 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 * Treat a few hands as **weak evidence**.
 * Trust **cards seen at showdown** more than percentages.
 
-**Does it help?** In the simulation benchmark, the coach (tested with Claude Haiku only) added a small but real gain on last-card decisions against bots with a habit ([section 7.2](#72-simulation-benchmarks-does-the-advice-help-and-does-the-coach-add-anything)).
+**Does it help?** In the simulation benchmark, the coach (tested with Claude Haiku only) added a small gain, only just above zero, on last-card decisions against bots with a habit ([section 7.2](#72-simulation-benchmarks-does-the-advice-help-and-does-the-coach-add-anything)).
 
 **Cost:** a few cents per question on Opus (estimated, [section 7.3](#73-which-ai-model-for-the-coach-quality-waiting-time-and-cost)). The app shows a running total.
 
@@ -305,7 +305,7 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 
 ### 7.1 How it was tested
 
-* **So far: local tests (simulations).** I didn't have time to test it with friends who had agreed to take part, so I ran local tests instead: simulated hands typed into Spin Advisor, not real games. They check that the rules, the maths, the coach and the records all work, and show how long it takes to enter a hand.
+* **So far: local tests (simulations).** I haven't tested it with real people yet, so I ran local tests instead: simulated hands typed into Spin Advisor, not real games. They check that the rules, the maths, the coach and the records all work, and show how long it takes to enter a hand.
 * **Simulation benchmarks: how much do the advice and the coach help?** Three scripts play thousands of simulated matches against simple computer players ("bots"): simulated weak players with and without the advice, the engine on its own, and the engine with and without the AI coach. Results are in section 7.2.
 * **Planned: live tests with friends who agree to take part.** The next step is private games on a test site, with players who know about the tool and agree to take part. These haven't been played yet.
 * **Three kinds of session,** planned for the live tests:
@@ -443,6 +443,7 @@ The app can use three Claude models. **Only Haiku was tested** in the benchmark 
 * ✅ **The coach backs up its reads with evidence**, such as how often a player raises and how many hands that's based on, and it says when it's unsure.
 * ✅ **The coach mostly stays out of the way when there's nothing to exploit:** in the simulation, it changed the engine's play on only 3 of 80 decisions against the bot with no habit.
 * ✅ **Everything is recorded**, so afterwards you can see exactly which kinds of decisions went wrong.
+
 ### 7.5 The real problem: time ⏱️
 
 **In Spin & Go, time is the most important variable, and manual entry can't keep up.**
@@ -457,7 +458,7 @@ The format is hyper-turbo: each player has only a few seconds to act, and the bl
 The local tests, typing simulated hands at the pace of a real game, made these problems clear:
 * **Manual entry can't keep up.** Typing every card and every action, then reading the advice, takes longer than the few seconds each decision allows. At real speed, the player would fall behind the game and have to rush their own decisions.
 * **One missed action makes the advice wrong.** If an action is skipped or mistyped, the tool's picture of the table is wrong, and so is all the advice that follows. *Garbage in, garbage out.*
-* **The AI coach adds more waiting.** Its answer takes a few seconds to arrive, on top of the typing, and the decision clock keeps running meanwhile.
+* **The AI coach adds a wait.** Its answer has to arrive on top of the typing, and the decision clock keeps running meanwhile. I haven't measured how long that wait is (section 7.3).
 
 ### 7.6 My conclusion
 
@@ -474,7 +475,7 @@ The simulation benchmarks (section 7.2) show that the engine's advice wins again
 <details>
 <summary><b>📏 Why so many games are needed (sample size)</b></summary>
 
-Match results are extremely noisy. Proving that a player went from winning 33% of matches to 45% takes roughly **130 matches per session type** (at the usual 95% confidence and 80% statistical power). A few evenings show a *direction*, not a proof. That's why the app also tracks chips won per hand and how often you agree with the maths: they give a signal much sooner.
+Match results are extremely noisy. Proving that a player went from winning 33% of matches in one session type to 45% in another takes roughly **270 matches per session type** (at the usual 95% confidence and 80% statistical power). The figure of about 130 is only for checking a single win rate against a fixed 33.3%, where just one side is uncertain. A few evenings show a *direction*, not a proof. That's why the app also tracks chips won per hand and how often you agree with the maths: they give a signal much sooner.
 </details>
 
 ---
@@ -557,7 +558,7 @@ The speed limit described in section 7.5 is the price of keeping it ethical, and
 
 Cheating would mean keeping Spin Advisor (or any tool like it) open while playing for **real money** on a poker site, and following its advice as each hand happens. This is called **real-time assistance (RTA)**.
 
-It's cheating because the other players don't know. They think they're playing against a person, but they're really playing against a person plus a calculator. Every poker site forbids it, whether the help comes from screen-reading software, a chart, or someone typing the hand in by hand.
+It's cheating because the other players don't know. They think they're playing against a person, but they're really playing against a person plus a calculator. Major poker sites forbid it, whether the help comes from screen-reading software, a chart, or someone typing the hand in by hand.
 
 ### 10.2 How poker sites catch it
 
