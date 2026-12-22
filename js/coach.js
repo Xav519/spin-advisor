@@ -228,7 +228,7 @@
       return {
         player: label[s.name],
         in_this_hand: !s.folded,
-        behaviour: { hands_observed: prof.hands, preflop: prof.preflop, postflop: prof.postflop, recent_hands: prof.recentHands, shown_at_showdown: prof.shown },
+        behaviour: { hands_observed: prof.hands, preflop: prof.preflop, postflop: prof.postflop, river: prof.river, recent_hands: prof.recentHands, shown_at_showdown: prof.shown },
         push_fold_vs_nash: { shove_frequency_vs_nash: r1(ts.pushFactor), call_shove_frequency_vs_nash: r1(ts.callFactor), fold_to_shove_pct: ts.ftsPct == null ? null : Math.round(ts.ftsPct * 100), shoves_faced: ts.facedShove || 0 },
       };
     });

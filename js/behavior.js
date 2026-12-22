@@ -48,6 +48,9 @@
       facedBet: 0, foldVsBet: 0, callVsBet: 0, raiseVsBet: 0,
       bets: 0, raises: 0, calls: 0, betPctSum: 0, betPctN: 0,
       showdowns: 0, showdownWins: 0, wonNoShowdown: 0,
+      sdAfterFlop: 0, sdAfterFlopWins: 0, // showdowns in hands where the player saw the flop
+      riverNoBet: 0, riverBet: 0,         // river, nobody had bet yet: chances, and bets made
+      riverFacedBet: 0, riverFoldVsBet: 0, // river, facing a bet: times, and folds
     };
   }
 
@@ -119,6 +122,16 @@
           else if (a.action === 'call') p.callVsBet++;
           else p.raiseVsBet++;
         }
+        // The river on its own: river bets are where bluffing habits show most.
+        if (street === 'river') {
+          if (facing === 0 && aggrThisStreet === 0) {
+            p.riverNoBet++;
+            if (a.action === 'raise' || a.action === 'allin') p.riverBet++;
+          } else if (facing > 0 && a.action !== 'check') {
+            p.riverFacedBet++;
+            if (a.action === 'fold') p.riverFoldVsBet++;
+          }
+        }
         if (a.action === 'raise' || a.action === 'allin') {
           // The first bet of a street: also record its size as a share of the pot.
           if (aggrThisStreet === 0) { p.bets++; if (potBefore > 0) { p.betPctSum += ((a.amount || 0) / potBefore); p.betPctN++; } }
@@ -142,7 +155,13 @@
       if (pr.has(i)) p.pfr++;
       if (flopSeen.has(i)) p.sawFlop++;
       const won = (h.winners || []).includes(nm);
-      if (showdown && live.includes(i)) { p.showdowns++; if (won) p.showdownWins++; }
+      if (showdown && live.includes(i)) {
+        p.showdowns++; if (won) p.showdownWins++;
+        // Only showdowns after seeing the flop count towards "went to showdown",
+        // which is a share of the flops seen. (All-ins before the flop also end
+        // in a showdown, but the player never saw the flop as a decision.)
+        if (flopSeen.has(i)) { p.sdAfterFlop++; if (won) p.sdAfterFlopWins++; }
+      }
       if (!showdown && won && bySeat[i]) p.wonNoShowdown++;
     });
   }
@@ -234,7 +253,12 @@
         foldToBet: pct(p.foldVsBet, p.facedBet), callBet: pct(p.callVsBet, p.facedBet), raiseBet: pct(p.raiseVsBet, p.facedBet), facedBets: p.facedBet,
         aggressionFactor: p.calls ? Math.round(((p.bets + p.raises) / p.calls) * 10) / 10 : (p.bets + p.raises ? 'only bets/raises' : null),
         avgBetSizePctPot: p.betPctN ? Math.round((p.betPctSum / p.betPctN) * 100) : null,
-        wentToShowdown: pct(p.showdowns, p.sawFlop), wonAtShowdown: pct(p.showdownWins, p.showdowns), showdowns: p.showdowns,
+        wentToShowdown: pct(p.sdAfterFlop, p.sawFlop), wonAtShowdown: pct(p.sdAfterFlopWins, p.sdAfterFlop), showdownsAfterFlop: p.sdAfterFlop,
+        allShowdownsInclAllInsBeforeFlop: p.showdowns,
+      },
+      river: {
+        betWhenNoBetYet: pct(p.riverBet, p.riverNoBet), noBetYetSpots: p.riverNoBet,
+        foldToBet: pct(p.riverFoldVsBet, p.riverFacedBet), facedBets: p.riverFacedBet,
       },
       recentHands: mine.slice(-(recent || 8)).map((h) => handLine(h, name)).filter(Boolean),
       shown: shownSummary(mine, name),
@@ -246,22 +270,35 @@
   // The most telling evidence: when a player showed their cards, were they strong
   // when they bet, and weak when they only called? Bets backed by weak hands
   // point to bluffing. Strong hands only when betting point to an honest player.
+  // Shown hands are split by what the player did after the flop, because an
+  // all-in before the flop says nothing about how they bet later in a hand.
   function shownSummary(hands, name) {
     const seen = hands.filter((h) => h.shown && h.shown[name]);
-    const agg = { strong: 0, medium: 0, weak: 0 }, pas = { strong: 0, medium: 0, weak: 0 };
+    const zero = () => ({ strong: 0, medium: 0, weak: 0 });
+    const river = zero(), agg = zero(), pas = zero();
+    let allInBeforeFlop = 0;
+    const afterFlop = [], beforeFlop = [];
     seen.forEach((h) => {
+      const seat = h.seatsStart.findIndex((s) => s.name === name);
+      const mine = h.actions.filter((a) => a.seat === seat && a.street !== 'preflop');
+      if (!mine.length) { allInBeforeFlop++; beforeFlop.push(h); return; } // no decision after the flop
+      afterFlop.push(h);
       const mh = madeHand(h, name);
       if (!mh || !mh.strength) return;
-      const seat = h.seatsStart.findIndex((s) => s.name === name);
-      const aggressive = h.actions.some((a) => a.seat === seat && a.street !== 'preflop' && (a.action === 'raise' || a.action === 'allin'));
-      (aggressive ? agg : pas)[mh.strength]++;
+      const bet = (a) => a.action === 'raise' || a.action === 'allin';
+      if (mine.some(bet)) agg[mh.strength]++; else pas[mh.strength]++;
+      if (mine.some((a) => a.street === 'river' && bet(a))) river[mh.strength]++;
     });
+    const line = (h) => `hand ${h.handNo || '?'}: ${handLine(h, name)} · board ${h.board || '(none)'}`;
     return {
       count: seen.length,
+      when_they_bet_or_raised_the_river: river,
       when_they_bet_or_raised_postflop: agg,
       when_they_only_checked_or_called_postflop: pas,
+      all_in_before_the_flop: allInBeforeFlop,
       strength_key: 'strong = two pair or better beating the board; medium = one pair of their own; weak = no better than the board',
-      last: seen.slice(-10).map((h) => `hand ${h.handNo || '?'}: ${handLine(h, name)} · board ${h.board || '(none)'}`),
+      last_after_the_flop: afterFlop.slice(-10).map(line),
+      last_all_in_before_the_flop: beforeFlop.slice(-3).map(line),
     };
   }
 

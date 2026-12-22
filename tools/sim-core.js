@@ -194,12 +194,15 @@ function heroAction(t, seat, hole, board, level, ctx, counters) {
  * Hooks (used by the coach benchmark):
  *   onHeroSpot(info) is called before each hero decision;
  *   heroPolicy(info) replaces "always follow the engine": it gets
- *     { t, seat, hole, board, level, handNo, decision } and returns
+ *     { t, seat, hole, board, level, handNo, decision, deal } and returns
  *     [type, raiseTo] (used by the advice benchmark's weak players);
+ *   botPolicy(t, seat, hole, board, kind, rng) replaces botAction for the
+ *     bots (used by the coach benchmark's opponent types);
  *   history (array) collects hand records in the app's format.
  * ------------------------------------------------------------------------- */
 function playMatch(o) {
   const { seed, dealSet, rotation, bots, tracker, ctx, botRng, history, onHeroSpot, heroPolicy } = o;
+  const botPolicy = o.botPolicy || botAction;
   const cfg = Object.assign({}, DEFAULTS, o.cfg || {});
   const counters = o.counters || { decisions: 0, noAnswer: 0 };
   // Seat the players: hero first in the list, then the two bots, rotated.
@@ -223,14 +226,14 @@ function playMatch(o) {
       const seat = t.toAct;
       const board = deal.board.slice(0, boardLen[t.street]);
       if (seat === heroSeat && heroPolicy) {
-        const a = heroPolicy({ t, seat, hole: deal.hole[seat], board, level: lv + 1, handNo, decision: heroDecisions++ });
+        const a = heroPolicy({ t, seat, hole: deal.hole[seat], board, level: lv + 1, handNo, decision: heroDecisions++, deal });
         t.act(seat, a[0], a[1]);
       } else if (seat === heroSeat) {
         const h = heroAction(t, seat, deal.hole[seat], board, lv + 1, ctx, counters);
         if (onHeroSpot) onHeroSpot({ t, seat, deal, board, level: lv + 1, rec: h.rec, st: h.st, handNo, players, stacks: stacks.slice() });
         t.act(seat, h.act[0], h.act[1]);
       } else {
-        const a = botAction(t, seat, deal.hole[seat], board, players[seat].kind, botRng);
+        const a = botPolicy(t, seat, deal.hole[seat], board, players[seat].kind, botRng);
         t.act(seat, a[0], a[1]);
       }
     }

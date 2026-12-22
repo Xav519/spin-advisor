@@ -250,23 +250,25 @@ node tools/advice-benchmark.js --matches 1500   # a quicker run
 
 **3. Coach benchmark: calls the paid Claude API.**
 
-It plays against a bot with one hidden leak (it bluffs the last card too often), then asks the AI coach about the hard spots and compares its decisions with the engine's on exactly the same cards.
+Does the AI coach add something on top of the engine? Four simulated opponents (one bluffs far too much, one never bluffs, one folds too much after the flop, and a control with no added habit) play many hands so their habits show. Then, on the same river spots, it compares the engine alone, the engine plus the coach, and a "perfect" player who knows each bot's rules but not its cards (the most anyone could gain). The coach is never told which bot it faces. The number of spots is fixed in advance: 80 per opponent, 320 questions.
 
-First, a free check with no API and no key: how does the engine compare with simply always calling?
+First, the free checks, with no API and no key:
 
 ```bash
-node tools/coach-benchmark.js --offline --calls 300
+node tools/coach-benchmark.js --check      # what the coach receives, and whether each habit shows in it
+node tools/coach-benchmark.js --offline    # engine vs perfect player on the real spots
+node tools/coach-benchmark.js --estimate   # estimated cost for Haiku, Sonnet and Opus
 ```
 
 To ask the coach, set your API key **for this PowerShell window only**, then run the script:
 
 ```powershell
 $env:ANTHROPIC_API_KEY = "sk-ant-..."     # paste your own key; it disappears when the window closes
-node tools/coach-benchmark.js            # 40 questions to Claude Haiku 5.5 by default
+node tools/coach-benchmark.js --model haiku   # or sonnet, or opus
 ```
 
-* **It asks before spending anything.** It finds the spots first, prints the estimated cost, and sends nothing until you type `yes`.
-* **The number of questions is capped:** `--calls 40` by default (maximum 500). `--model haiku|sonnet|opus` and `--effort low|medium|high` change the model and how hard it thinks.
+* **It asks before spending anything.** It finds the spots first (about a minute), prints the estimated cost, and sends nothing until you type `yes`.
+* `--effort low|medium|high` changes how hard the coach thinks (default medium).
 * **The key is read only from `ANTHROPIC_API_KEY`.** The script never prints, logs or saves it. If the variable is missing, it stops with a message saying how to set it.
 * Results are saved to `docs/coach-benchmark-results.md`, which contains no key.
 * When you're done, remove the key from the window with `Remove-Item Env:ANTHROPIC_API_KEY`, or just close it. Use a fresh key you can revoke afterwards, as in section 5.3.
