@@ -75,11 +75,9 @@ On first launch a **help card** opens. It's a one-page guide to the keys (`?` re
 *In short: tell the app who's playing, and match the game's chips and blinds.* Open the **Setup** tab.
 
 ![Setup tab: experiment session, table defaults, advisor model and AI coach settings](docs/screenshots/07-setup.png)
-*The Setup tab, from left to right:*
-* experiment session (subject, condition, start or end a session);
-* table defaults;
-* the advisor model (ICM and push/fold settings);
-* the AI coach card (key, storage, model, thinking, speed).
+*The Setup tab:*
+* **top row:** experiment session (subject, condition, start or end a session), table defaults, and the advisor model (ICM and push/fold settings);
+* **bottom row:** the AI coach card (key, storage, model, thinking, speed), opponent tracking, and your data.
 
 ### 4.1 Experiment session
 | Field | What to set |
@@ -129,7 +127,7 @@ Skip this section if you only want the maths engine.
 * Coach calls go to the **Claude API** and are billed to a **Claude Console** organisation (platform.claude.com). That's separate from a claude.ai chat subscription.
 * **Max, Ultra and Team** plans include monthly API credits you can claim. On claude.ai, open *Settings → Billing → API credits* and link your Console organisation. Free, Pro and Enterprise plans include none.
 * Otherwise, buy credits on the Console *Billing* page. The minimum purchase is $5.
-* **Typical cost:** about 1–3 cents per question on Claude Opus 5.5. The coach panel shows a running estimate.
+* **Typical cost:** a few cents per question on Claude Opus 5.5, and well under a cent on Claude Haiku 5.5. Measured and estimated prices for each model are in the [README, section 7.3](README.md#73-which-ai-model-for-the-coach-quality-waiting-time-and-cost). The coach panel shows a running estimate.
 
 ### 5.2 One-time Console setup (recommended)
 1. **Create a workspace** for the project, e.g. "Spin Advisor" (*Settings → Workspaces → Create workspace*).
@@ -151,7 +149,7 @@ Skip this section if you only want the maths engine.
 ### 5.4 Coach settings
 | Setting | Recommended | Why |
 |---|---|---|
-| Model | **Claude Opus 5.5** | Best judgment on reads; fast mode available. Sonnet 5.5 is half the price; Haiku 5.5 is cheapest (use it for dry runs) |
+| Model | **Claude Opus 5.5** | The app's default: Anthropic's most capable model of the three, with fast mode. Only Haiku 5.5 has been benchmarked here so far ([README, section 7.2](README.md#72-simulation-benchmarks-does-the-advice-help-and-does-the-coach-add-anything)). Sonnet 5.5 is half Opus's price; Haiku 5.5 is the cheapest (use it for dry runs) |
 | Thinking | **Auto** | Low effort on simple spots, medium on hard ones (close, facing a bet, river) |
 | Speed (fast mode) | **On** | Up to 2.5× faster answers at 2× the price. It falls back to standard speed if rate limited |
 | Obvious spots (don't ask) | **On** | Trash folds and huge edges aren't asked, which saves time and money |
@@ -163,7 +161,7 @@ Skip this section if you only want the maths engine.
 
 ## 6. Running a real test session
 
-> **Lesson from my local tests: speed is everything.** I didn't have time to test it with friends who had agreed to take part, so I ran local tests (simulations) instead. Spin & Go gives each player only a few seconds per decision. Typing every card and every opponent action, reading the advice, and then acting in the game takes **longer than that**, and **one missed opponent action makes the advice wrong**. These tips should help in live sessions:
+> **Lesson from my local tests (simulations): speed is everything.** Spin & Go gives each player only a few seconds per decision. Typing every card and every opponent action, reading the advice, and then acting in the game takes **longer than that**, and **one missed opponent action makes the advice wrong**. These tips should help in live sessions:
 > * **Split the roles.** One person plays; a second person (the operator) types everything into Spin Advisor.
 > * **Practise the keys** on a few dry-run hands first, until typing a hand is automatic.
 > * **Choose a slower pace where you can**, e.g. a private test game with longer timers. Or use the tool to **replay and review hands afterwards**, where time doesn't matter.
@@ -225,7 +223,7 @@ node tools/build-data.js 2000      # regenerate js/data.js (~30 s): equity matri
 
 ### 8.1 Running the benchmarks
 
-All three scripts play simulated matches on your computer, with the app's own rules and engine. What they measure, and the results so far, are in the [README, section 7.2](README.md#72-simulation-benchmark-does-following-the-engine-win). Run them from the project folder.
+All three scripts play simulated matches on your computer, with the app's own rules and engine. What they measure, and my results, are in the [README, section 7.2](README.md#72-simulation-benchmarks-does-the-advice-help-and-does-the-coach-add-anything). Run them from the project folder.
 
 **1. Engine benchmark: free, no internet, no key.**
 
@@ -267,7 +265,7 @@ $env:ANTHROPIC_API_KEY = "sk-ant-..."     # paste your own key; it disappears wh
 node tools/coach-benchmark.js --model haiku   # or sonnet, or opus
 ```
 
-* **It asks before spending anything.** It finds the spots first (about a minute), prints the estimated cost, and sends nothing until you type `yes`.
+* **It asks before spending anything.** It finds the spots first (about two minutes), prints the estimated cost, and sends nothing until you type `yes`. My Haiku run cost about $0.47. For Sonnet and Opus, expect roughly $8 to $9 and $17 to $19 (estimated).
 * `--effort low|medium|high` changes how hard the coach thinks (default medium).
 * **The key is read only from `ANTHROPIC_API_KEY`.** The script never prints, logs or saves it. If the variable is missing, it stops with a message saying how to set it.
 * Results are saved to `docs/coach-benchmark-results.md`, which contains no key.

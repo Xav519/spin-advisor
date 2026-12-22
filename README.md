@@ -26,7 +26,13 @@
 
 It runs entirely in your browser. There's nothing to install, no account to create, and no data sent anywhere, except to the AI coach when you choose to switch it on.
 
-> **Main finding so far:** I didn't have time to test it with friends who had agreed to take part, so I ran local tests (simulations) instead. They show that the maths and the coach work, and simulation benchmarks show that following the advice makes simulated weak players win 7 to 13 percentage points more matches against simple computer players (section 7.2). But typing a whole hand by hand is **too slow for the speed of real Spin & Go games**, and one missed action makes the advice wrong. That makes Spin Advisor a **study and research tool**, not something to play live with. Section 7 explains what the testing showed, and why I deliberately did *not* make it read the screen automatically.
+> **Main finding so far.** I didn't have time to test it with friends who had agreed to take part, so I ran local tests (simulations) instead. **No real people were tested.** In those simulations:
+> * **The maths advice helps weak players a lot.** Simulated weak players who followed it every time won 7 to 13 percentage points more matches against simple computer players (about 11 to 13 against weak bots, 7 to 12 against solid Nash bots).
+> * **Against solid opponents it only breaks even after fees.** Following it every time won 36.0% of matches, and a 7% site fee needs 35.8% just to break even.
+> * **The AI coach adds a small extra edge,** tested with Claude Haiku only. On last-card decisions against bots with a habit, it won +0.18 big blinds per decision more than the maths alone (95% range +0.02 to +0.33). That's about 13% of the most that could be gained. Against a bot with no habit, it added almost nothing.
+> * **Typing every hand by hand is too slow for real Spin & Go games,** and one missed action makes the advice wrong.
+>
+> So Spin Advisor is a **study and research tool**, not something to play live with. The numbers are in [section 7](#7-what-testing-has-shown-so-far), and the lessons in [section 8](#8-what-i-learned).
 
 ---
 
@@ -39,15 +45,17 @@ It runs entirely in your browser. There's nothing to install, no account to crea
 5. [How it decides: the maths, explained simply](#5-how-it-decides-the-maths-explained-simply)
 6. [The AI coach: a second pair of eyes on your opponents](#6-the-ai-coach-a-second-pair-of-eyes-on-your-opponents)
 7. [What testing has shown so far](#7-what-testing-has-shown-so-far)
-8. [Why it doesn't read the screen, on purpose](#8-why-it-doesnt-read-the-screen-on-purpose)
-9. [What if someone used it to cheat? Detection, real cases, and why it's not worth it](#9-what-if-someone-used-it-to-cheat-detection-real-cases-and-why-its-not-worth-it)
-10. [Will it make you money? Honestly: not necessarily](#10-will-it-make-you-money-honestly-not-necessarily)
-11. [Where it's OK to use](#11-where-its-ok-to-use)
-12. [How to train with it: from beginner towards pro](#12-how-to-train-with-it-from-beginner-towards-pro)
-13. [Privacy and security](#13-privacy-and-security)
-14. [Quick keyboard guide](#14-quick-keyboard-guide)
-15. [Under the hood: for developers](#15-under-the-hood-for-developers)
-16. [Limitations, credits and licence](#16-limitations-credits-and-licence)
+8. [What I learned](#8-what-i-learned)
+9. [Why it doesn't read the screen, on purpose](#9-why-it-doesnt-read-the-screen-on-purpose)
+10. [What if someone used it to cheat? Detection, real cases, and why it's not worth it](#10-what-if-someone-used-it-to-cheat-detection-real-cases-and-why-its-not-worth-it)
+11. [Ups and downs of a program like this in online poker](#11-ups-and-downs-of-a-program-like-this-in-online-poker)
+12. [Will it make you money? Honestly: not necessarily](#12-will-it-make-you-money-honestly-not-necessarily)
+13. [Where it's OK to use](#13-where-its-ok-to-use)
+14. [How to train with it: from beginner towards pro](#14-how-to-train-with-it-from-beginner-towards-pro)
+15. [Privacy and security](#15-privacy-and-security)
+16. [Quick keyboard guide](#16-quick-keyboard-guide)
+17. [Under the hood: for developers](#17-under-the-hood-for-developers)
+18. [Limitations, credits and licence](#18-limitations-credits-and-licence)
 
 👉 **To install and run it, see [Setup.md](Setup.md).** It takes 2 minutes without the AI coach.
 
@@ -75,7 +83,7 @@ So I wanted to answer three questions **with data instead of gut feeling**:
 
 It's a bit like a **flight simulator with a black box**: you play, it advises, and it records everything so you can study the results afterwards.
 
-**I didn't have time to test it with friends who had agreed to take part, so I ran local tests (simulations) instead.** Live tests, in private games with players who know about the tool and agree to take part, are still planned.
+So far I've answered these questions with simulations only. Live tests, in private games with players who know about the tool and agree to take part, are still planned. What is proven, not proven and not tested for each question is in [section 8.1](#81-proven-not-proven-not-tested).
 
 ---
 
@@ -273,7 +281,9 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 * Treat a few hands as **weak evidence**.
 * Trust **cards seen at showdown** more than percentages.
 
-**Cost:** a few cents per question. The app shows a running total.
+**Does it help?** In the simulation benchmark, the coach (tested with Claude Haiku only) added a small but real gain on last-card decisions against bots with a habit ([section 7.2](#72-simulation-benchmarks-does-the-advice-help-and-does-the-coach-add-anything)).
+
+**Cost:** a few cents per question on Opus (estimated, [section 7.3](#73-which-ai-model-for-the-coach-quality-waiting-time-and-cost)). The app shows a running total.
 
 **Privacy:** the coach never sees real names. Players become *"Hero"*, *"Opponent A"* and *"Opponent B"*.
 
@@ -296,7 +306,7 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 ### 7.1 How it was tested
 
 * **So far: local tests (simulations).** I didn't have time to test it with friends who had agreed to take part, so I ran local tests instead: simulated hands typed into Spin Advisor, not real games. They check that the rules, the maths, the coach and the records all work, and show how long it takes to enter a hand.
-* **Simulation benchmarks: how much does the advice help?** Scripts play thousands of simulated matches against simple computer players ("bots"): simulated weak players with and without the advice, and the engine on its own. Results are in section 7.2.
+* **Simulation benchmarks: how much do the advice and the coach help?** Three scripts play thousands of simulated matches against simple computer players ("bots"): simulated weak players with and without the advice, the engine on its own, and the engine with and without the AI coach. Results are in section 7.2.
 * **Planned: live tests with friends who agree to take part.** The next step is private games on a test site, with players who know about the tool and agree to take part. These haven't been played yet.
 * **Three kinds of session,** planned for the live tests:
 
@@ -318,9 +328,13 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 * **Middle:** hands where the advice was followed vs ignored, and the three session types side by side.
 * **Below:** each player's chips hand by hand, and the full hand log.
 
-### 7.2 Simulation benchmark: does following the engine win?
+### 7.2 Simulation benchmarks: does the advice help, and does the coach add anything?
 
-**How much does the advice help a player?** For three simulated weak players, following the advice every time raised their win rate by 7 to 13 points and turned losing or break-even play into winning play, but against sound opponents it only reaches the 35.8% needed to cover a 7% fee, not clearly above it.
+Three questions, three scripts, all run on my computer against simulated players. Every result below is **simulated, not a result against real people**.
+
+#### Does the advice help a weak player?
+
+For three simulated weak players, following the advice every time raised their win rate by 7 to 13 points across both opponent groups (about 11 to 13 against weak bots) and turned losing or break-even play into winning play, but against sound opponents it only reaches the 35.8% needed to cover a 7% fee, not clearly above it.
 
 > ⚠️ **Simulated players, not real people.** Three weak players with simple, fixed rules (written down before the first run) play exactly the same matches, with the same cards and opponents, without the program and then following its advice every time. 10,002 simulated matches per case, run on 2026-12-21 with `tools/advice-benchmark.js`.
 
@@ -337,9 +351,9 @@ Then it answers like a coach standing behind you: *"Keep the maths play"*, or *"
 * **Against weak bots,** all three players go from below the 35.8% fee break-even to clearly above it. **Against Nash bots,** they all land at 36.0% (95% range 35.1% to 37.0%): right at break-even, not clearly above it.
 * **Following it only part of the time helps less:** the gains grow step by step at 25%, 50% and 75% of the advice followed. The player who calls too much gains the fewest win-rate points from partial use (+1.8 pts at 25% against weak bots, against about +5.5 for the others), probably because each bad all-in call they still make can end their match.
 * **With the program, every player gets the same result,** because at 100% they all simply do what the engine says.
-* **The players are simple and the help is idealised:** it assumes every hand is typed in correctly and in time, which section 7.4 shows is the real problem. Full tables, every level and the exact rules: [docs/advice-benchmark-results.md](docs/advice-benchmark-results.md).
+* **The players are simple and the help is idealised:** it assumes every hand is typed in correctly and in time, which section 7.5 shows is the real problem. Full tables, every level and the exact rules: [docs/advice-benchmark-results.md](docs/advice-benchmark-results.md).
 
-**More detail: the engine on its own against different bots.**
+#### The engine on its own against different bots
 
 > ⚠️ **These are simulated results, not results against real people.** The opponents are simple bots with fixed habits. They show the engine plays soundly and punishes obvious mistakes, not that it gives an edge against real players.
 
@@ -365,36 +379,71 @@ To cut out luck, every set of cards is played three times with the seats rotated
 **What it shows:**
 * ✅ **The engine beats every bot mix.** In every row the whole 95% range is above the 33.3% you'd get by chance, and above zero BB per hand.
 * ✅ **It punishes mistakes.** Against bots that fold too much it wins about half of all matches, because it keeps stealing the blinds.
-* ⚠️ **Against sound play the edge is small.** Against two Nash bots it wins 36.0%. With a 7% site fee you need 35.8% just to break even (section 10), so that edge would barely cover the fee, and the 95% range dips below it. Part of this edge probably comes from the Nash bots' simple play after the flop, which the all-in charts don't cover.
+* ⚠️ **Against sound play the edge is small.** Against two Nash bots it wins 36.0%. With a 7% site fee you need 35.8% just to break even (section 12), so that edge would barely cover the fee, and the 95% range dips below it. Part of this edge probably comes from the Nash bots' simple play after the flop, which the all-in charts don't cover.
 * ⚠️ **Calling stations are slower to beat.** Against loose bots the hero wins more BB per hand than against tight bots (+0.29 vs +0.24) but a lower share of matches: when a bot calls an all-in, luck decides more often, even with the better hand.
 
-**One leak the engine doesn't see.** A second script, `tools/coach-benchmark.js`, adds a bot that bluffs the last card with most of its weak hands. In 300 simulated spots where the hero faced that bot's last bet, the engine folded 255 times, and calling would have won 89 of those. Overall, "always call" and the engine came out even (+0.01 BB per spot in favour of calling, 95% range -0.48 to +0.50), so the engine isn't losing much, but it isn't taking advantage of the habit either.
-* **Why:** the engine's opponent tracker only adjusts the before-the-flop charts. After the flop, it assumes a bet comes from the stronger part of a player's hands, whoever the player is, so a bluffing habit never changes its read.
-* **What the coach adds:** this is exactly the kind of habit the AI coach is meant to catch from a player's history, so the same script asked it about those spots too.
+#### Does the AI coach add something the engine misses?
 
-**The AI coach on the same 300 spots** (also simulated; one question per spot to Claude Haiku 5.5, run on 2026-12-21, full details in [docs/coach-benchmark-results.md](docs/coach-benchmark-results.md)):
+**Yes, a little, in this simulation.** On last-card (river) decisions against bots with one habit each, the engine plus the coach (Claude Haiku 5.5) won **+0.18 BB per decision** more than the engine alone (95% range +0.02 to +0.33). Against a bot with no added habit, it added almost nothing (+0.02). The coach was never told which bot it faced.
 
-| Decision | BB won per spot | 95% range |
-|---|---|---|
-| Engine alone | +1.53 | +0.74 to +2.32 |
-| Engine + AI coach | +1.62 | +0.81 to +2.43 |
-| Always call | +1.54 | +0.61 to +2.47 |
+> ⚠️ **Simulated opponents, not real people.** Four bots with fixed rules: one bluffs far too much, one never bluffs, one folds too much after the flop, and a control with no added habit. Each bot first plays 4,000 warm-up hands, so its habit shows up in the statistics the coach receives. Then 80 river decisions per bot are scored, a number chosen before the run. Each choice is scored by its average over every hand the bot could hold, so the luck of the cards doesn't count. I committed the whole test design before the paid run, so it couldn't be tuned after seeing the results. Run on 2026-12-21 with `tools/coach-benchmark.js`.
 
-* ⚠️ **The coach did slightly better, but it's not proven: its +0.09 BB edge is not significant yet.** Coach minus engine: +0.09 BB per spot, 95% range -0.07 to +0.25. The range includes zero, so the difference could be luck. It needs more spots to prove anything.
-* **They mostly agreed:** the same decision on 270 of 300 spots. On the 30 where they disagreed, the coach's choice did better 8 times, the engine's 6 times, and it made no difference in the other 16.
-* **Why that range is narrower than the rows above:** both were scored on exactly the same cards, so most of the luck cancels out.
-* **Cost:** about $0.36 for all 300 questions. How to run it yourself: [Setup, section 8.1](Setup.md#81-running-the-benchmarks).
+| Opponent bot | Coach gain over the engine, BB per decision (95% range) | Most any adviser could gain | Share of that captured | Decisions where the coach changed the engine's play |
+|---|---|---|---|---|
+| Bluffs far too much | +0.22 (-0.20 to +0.63) | +1.72 | 13% | 28: 17 better, 8 worse |
+| Never bluffs | +0.07 (-0.03 to +0.18) | +1.50 | 5% | 18: 11 better, 5 worse |
+| Folds too much after the flop | +0.24 (+0.08 to +0.39) | +0.87 | 27% | 29: 25 better, 4 worse |
+| **The three habit bots together** | **+0.18 (+0.02 to +0.33)** | **+1.36** | **13%** | **75: 53 better, 17 worse** |
+| No added habit (control) | +0.02 (-0.01 to +0.04) | +1.31 | 1% | 3: 2 better, 0 worse |
 
-**What it doesn't show:** how the engine does against real people, who adapt and don't follow fixed rules. That still needs the live tests.
+* **"Most any adviser could gain"** is what a "perfect" player would gain over the engine: one who knows each bot's exact rules, but not its cards. No real adviser knows that much, so it's a ceiling.
+* **Habit bots vs the control.** Against the three habit bots, the coach changed the engine's play on 75 of 240 decisions: 53 times for the better, 17 for the worse. Against the control, it changed only 3 of 80 and gained almost nothing. The difference, habit bots minus control, is **+0.16 BB per decision (95% range about 0.00 to +0.32)**. This suggests the coach reads habits, but it isn't proven: the range reaches zero. I worked out this difference after the run, from the rounded figures in the results file, so its ends are approximate. It wasn't one of the measures fixed before the run.
+* **The main result is the three habit bots together,** as decided before the run. Its 95% range (+0.02 to +0.33) is above zero, but only just. The share captured is 13% (95% range 2% to 23%).
+* **Bot by bot,** the gain is clearest against the bot that folds too much (+0.24), the only single bot whose range is above zero. Against the over-bluffer, the average is similar (+0.22) but very uncertain. Against the bot that never bluffs, it's small (+0.07).
+* **Most of the possible gain is still missed.** Even against the control, a perfect player would gain +1.31 BB per decision over the engine. That's the engine's own blind spot after the flop ([section 8.3](#83-the-engines-blind-spots-after-the-flop)), and reading habits doesn't fix it.
+* **Cost:** about $0.47 for all 320 questions. Full results: [docs/coach-benchmark-results.md](docs/coach-benchmark-results.md). How to run it yourself: [Setup, section 8.1](Setup.md#81-running-the-benchmarks).
 
-### 7.3 What worked
+**Limits of this result:**
+* **Far more history than a real game gives.** The coach saw 4,000 warm-up hands per opponent. That's about 200 simulated matches' worth, since a simulated match lasts about 13 to 29 hands. In a real Spin & Go, you rarely have that much evidence on one opponent.
+* **Only 80 decisions per bot.** That's enough to see the overall gain, but a small gain against a single bot could be missed: against the bot that never bluffs, the range runs from -0.03 to +0.18.
+* **Haiku only.** The app uses Claude Opus 5.5 by default. Sonnet and Opus weren't tested, so this doesn't show whether they would do better or worse.
+* **Simple bots, river only.** Each bot has one fixed habit, and only river decisions were tested. Real players are more varied, and they change over time.
+
+An earlier, weaker version of this test (one bot, scored with the real cards) was inconclusive: +0.09 BB per decision, 95% range -0.07 to +0.25. [Section 8.6](#86-the-first-coach-test-was-too-weak) explains what was wrong with it and what changed.
+
+**What none of these benchmarks show:** how the engine or the coach does against real people, who adapt and don't follow fixed rules. That still needs the live tests.
+
+### 7.3 Which AI model for the coach? Quality, waiting time and cost
+
+The app can use three Claude models. **Only Haiku was tested** in the benchmark above, so nothing here claims that Sonnet or Opus gives better advice in this app. Each value is marked **measured**, **estimated** or **not tested**.
+
+| | Claude Haiku 5.5 | Claude Sonnet 5.5 | Claude Opus 5.5 (app default) |
+|---|---|---|---|
+| **List price per million tokens** (in / out) | $0.10 / $0.50 | $2 / $10 | $4 / $20 ($8 / $40 in fast mode) |
+| **Price per question** (medium effort) | about $0.0015: **measured** ($0.47 for 320 questions) | about $0.03: **estimated** | about $0.06, or $0.12 in fast mode: **estimated** |
+| **Cost per match** (about 11 questions) | up to about $0.02: **estimated** | up to about $0.30: **estimated** | up to about $0.60, or $1.20 in fast mode: **estimated** |
+| **Waiting time** | **not measured** (the fastest of the three, according to Anthropic) | **not tested** | **not tested** (fast mode: up to 2.5× faster answers, according to Anthropic) |
+| **Advice quality here** | +0.18 BB per river decision against habit bots: **measured** (simulated) | **not tested** | **not tested** |
+| **Best use in this project** | Benchmarks, testing the setup, cheap practice | A middle option, worth testing next | The app's default for coached sessions, but it should be benchmarked before anyone relies on it |
+
+* **How the estimates are made.** The Sonnet and Opus prices assume they use as many tokens as Haiku did in the benchmark, at their own list prices (20 and 40 times Haiku's). Bigger models may think for more or fewer tokens.
+* **"About 11 questions per match"** comes from 600 simulated matches, using the app's own rule for which spots it asks about. A match has about 17 decisions: about 6 obvious ones are skipped, about 8 get low effort and about 3 get medium effort. Low-effort questions use fewer tokens, so the real cost per match should be lower than shown.
+* **Running the same 320-question benchmark** would cost about $9 on Sonnet and about $19 on Opus, scaled from Haiku's real cost. The script's own estimate (`node tools/coach-benchmark.js --estimate`) is a little lower: about $8 and $17. For Haiku it estimated $0.42, and the real cost was $0.47.
+
+**The trade-offs for real-time use.** A Spin & Go gives each player only a few seconds per decision. In those seconds, the hand has to be typed, the advice read and the decision clicked. The engine answers in milliseconds; the coach has to receive the question, think and answer.
+* **Quality:** Haiku gave a small, measured gain. Opus is Anthropic's most capable model of the three in general, but whether that means better poker reads here is not tested.
+* **Waiting time:** a bigger model, or more thinking, usually means a longer wait. I didn't measure answer times in the benchmark. An answer that arrives after you've had to act is worth nothing.
+* **Cost:** per question, Opus costs about 40 times as much as Haiku. Up to about $0.60 per match is a lot next to a low buy-in.
+* **My take:** no model fixes the real bottleneck, which is typing (section 7.5). When reviewing hands after playing, the clock doesn't matter, and cost is the only trade-off left. Before trusting Opus as the default, it should go through the same benchmark.
+
+### 7.4 What worked
 
 * ✅ **The maths is fast and checked:** about 5 to 30 thousandths of a second per decision, and its all-in charts match published reference charts.
 * ✅ **The advice is easy to read:** a big coloured box with one line of explanation.
 * ✅ **The coach backs up its reads with evidence**, such as how often a player raises and how many hands that's based on, and it says when it's unsure.
+* ✅ **The coach mostly stays out of the way when there's nothing to exploit:** in the simulation, it changed the engine's play on only 3 of 80 decisions against the bot with no habit.
 * ✅ **Everything is recorded**, so afterwards you can see exactly which kinds of decisions went wrong.
-
-### 7.4 The real problem: time ⏱️
+### 7.5 The real problem: time ⏱️
 
 **In Spin & Go, time is the most important variable, and manual entry can't keep up.**
 
@@ -405,16 +454,16 @@ The format is hyper-turbo: each player has only a few seconds to act, and the bl
 3. read the advice;
 4. then click your own decision in the poker game.
 
-The local tests, typing simulated hands at the pace of a real game, made two problems clear:
+The local tests, typing simulated hands at the pace of a real game, made these problems clear:
 * **Manual entry can't keep up.** Typing every card and every action, then reading the advice, takes longer than the few seconds each decision allows. At real speed, the player would fall behind the game and have to rush their own decisions.
 * **One missed action makes the advice wrong.** If an action is skipped or mistyped, the tool's picture of the table is wrong, and so is all the advice that follows. *Garbage in, garbage out.*
 * **The AI coach adds more waiting.** Its answer takes a few seconds to arrive, on top of the typing, and the decision clock keeps running meanwhile.
 
-### 7.5 My conclusion
+### 7.6 My conclusion
 
 > Spin Advisor works as a **lab and a study tool**. It's great for measuring decisions, reviewing hands, learning ranges and testing ideas at a slower pace. But **for real-time play at Spin & Go speed, typing everything by hand is the bottleneck.** In its current form, the project is mostly **theoretical and experimental**.
 
-The simulation benchmark (section 7.2) shows the engine's advice wins against simple bots, and that the coach may add a little against a clear leak (not proven yet), but no live sessions have been played yet, so there are no results against real people. The table below will be filled in once the live tests are done, and it will take many matches to prove anything (see the sample-size note below).
+The simulation benchmarks (section 7.2) show that the engine's advice wins against simple bots, and that the coach adds a small gain against opponents with a clear habit. But no live sessions have been played yet, so there are no results against real people. The table below will be filled in once the live tests are done, and it will take many matches to prove anything (see the sample-size note below).
 
 | Session type | Sessions | Matches | Win % (95% range) | Chips won per hand (BB) | Followed the advice |
 |---|---|---|---|---|---|
@@ -430,7 +479,60 @@ Match results are extremely noisy. Proving that a player went from winning 33% o
 
 ---
 
-## 8. Why it doesn't read the screen, on purpose
+## 8. What I learned
+
+### 8.1 Proven, not proven, not tested
+
+Here, "proven" means proven **in simulation**, with a 95% range that rules out chance. Nothing has been tested on real people yet.
+
+| Research question | Proven (in simulation) | Not proven | Not tested |
+|---|---|---|---|
+| **1. How far is my play from the correct play?** | The engine's all-in charts match published charts, its 22 tests pass, and following it beats every simple bot mix | That its play after the flop is close to correct. It isn't (section 8.3) | Grading a real player's sessions |
+| **2. Does getting advice while playing improve results?** | Three simulated weak players won 7 to 13 points more matches by following it every time, across weak and Nash bots | That it beats a 7% fee against solid opponents (36.0% won, 35.8% needed) | Real people, at real speed, with typing mistakes |
+| **3. Can an AI that "reads" opponents add something?** | With Haiku: +0.18 BB per river decision over the engine against habit bots, and almost nothing against the control | That the gain comes from reading habits (habit bots minus control: +0.16, 95% range about 0.00 to +0.32), a gain against each bot on its own (only the one that folds too much is clear), or a gain with only a few hands of history | Sonnet and Opus, decisions before the river, real opponents, the effect on win rate |
+
+### 8.2 The advice helps weak players, but fees eat the edge against solid ones
+
+* **For weak players, the gain is big.** Following the advice every time took three simulated weak players from losing to winning against weak bots: about +11 to +13 win-rate points (10.6 to 12.8), all ending at 41.8%. Against Nash bots the gain was +7 to +12 points (7.2 to 11.5).
+* **Against solid opponents, it only pays the fee.** Against Nash bots, the same advice wins 36.0% of matches (95% range 35.1% to 37.0%). With a 7% fee, breaking even takes 35.8%. So following the engine's advice every time roughly pays the house and no more. The profit comes from other players' mistakes, not from the maths alone.
+* **Following it some of the time helps less.** The gains grow step by step with how often the advice is followed.
+
+### 8.3 The engine's blind spots after the flop
+
+* **It reads everyone the same way after the flop.** The opponent tracker only adjusts the before-the-flop ranges. After the flop, a bet always keeps the strongest 60% of a player's hands and a raise the strongest 35%, whoever the player is. So players who bluff too much, never bluff or fold too much all look the same to it.
+* **The coach benchmark measured the gap.** A perfect player who knows the bots' rules would gain +0.87 to +1.72 BB per river decision over the engine, and still +1.31 against the bot with no habit. Part of that is the habits, and part is the engine's simple rules.
+* **It doesn't plan ahead.** It doesn't plan bluffs or lines over several streets, as a full poker solver would.
+
+### 8.4 Manual entry is too slow
+
+Typing every card and every action takes longer than the few seconds each decision allows, and one missed action makes the advice wrong. The coach's wait comes on top of that. This is the main reason Spin Advisor is a study tool and not a live tool (section 7.5). The obvious fix, reading the screen, is exactly what I chose not to build (section 9).
+
+### 8.5 Testing found real bugs
+
+* **Player names reached the coach.** The question replaced names with *Hero*, *Opponent A* and *Opponent B*, but the engine's explanation text, which is sent too, still contained the seat names. I found it while building the coach benchmark. The app now removes the names from that text as well.
+* **A 222% showdown statistic.** The opponent profile divided every showdown, including all-ins before the flop, by the number of flops the player saw. So a player could "go to showdown" 222% of the time, and the coach was receiving that impossible number. It now counts only showdowns after the flop.
+* **"Same seed, same results" wasn't true at first.** Part of the engine used unseeded randomness, and the benchmark results depended on how the work was split between CPU cores. Each simulated match now has its own seed, and I checked that different numbers of cores give identical results.
+
+### 8.6 The first coach test was too weak
+
+**The first coach test was inconclusive.** It had one bot that bluffed the river too often, and 300 decisions scored with the bot's real cards. The coach gained +0.09 BB per decision, but the 95% range ran from -0.07 to +0.25, so it could have been luck. Looking back, that test couldn't show much:
+* **Card luck drowned the signal.** With the real cards, a good call can still lose, and that noise hid small effects.
+* **No ceiling.** I didn't know the most that could be gained, so +0.09 couldn't be judged big or small.
+* **No control.** With a single bot, a gain couldn't be traced to reading the habit.
+* **The habit was almost invisible.** I later replayed that test offline to see exactly what the coach received. At the first scored decision, the bot had never been seen at showdown after betting after the flop, the showdown statistic read 233% (the bug in section 8.5), and 9 of its 10 most recent shown hands were all-ins before the flop. Even at the last decision, after more than 15,000 hands, only 11 of its 2,618 shown hands were weak hands it had bet or raised with after the flop, and the profile had no river statistics at all.
+
+**So I rebuilt the test:**
+* four bots (three habits and a control), and the coach isn't told which one it faces;
+* a perfect player as the ceiling;
+* scoring by the average over every hand the bot could hold, so card luck doesn't count;
+* 4,000 warm-up hands, river statistics added to the profile, and the showdown statistic fixed;
+* the number of decisions fixed in advance from a free trial run, and the whole design committed before the paid run, so I couldn't tune it after seeing the results.
+
+**The second test gave a small positive result:** +0.18 BB per decision against the habit bots, with a 95% range of +0.02 to +0.33 (section 7.2).
+
+---
+
+## 9. Why it doesn't read the screen, on purpose
 
 The obvious fix for the speed problem is to let the computer **read the poker table automatically**. Screen-reading software (OCR, "optical character recognition") could capture the cards and bets the moment they appear. With no typing, there'd be no delay and no missed moves.
 
@@ -445,17 +547,19 @@ So Spin Advisor stays **manual-entry only**:
 * it doesn't connect to any poker software;
 * it never clicks or bets for you.
 
-The speed limit described in section 7 is the price of keeping it ethical, and I think that's the right trade-off.
+The speed limit described in section 7.5 is the price of keeping it ethical, and I think that's the right trade-off.
 
-## 9. What if someone used it to cheat? Detection, real cases, and why it's not worth it
+---
 
-### 9.1 What cheating with it would look like
+## 10. What if someone used it to cheat? Detection, real cases, and why it's not worth it
+
+### 10.1 What cheating with it would look like
 
 Cheating would mean keeping Spin Advisor (or any tool like it) open while playing for **real money** on a poker site, and following its advice as each hand happens. This is called **real-time assistance (RTA)**.
 
 It's cheating because the other players don't know. They think they're playing against a person, but they're really playing against a person plus a calculator. Every poker site forbids it, whether the help comes from screen-reading software, a chart, or someone typing the hand in by hand.
 
-### 9.2 How poker sites catch it
+### 10.2 How poker sites catch it
 
 | Method | In plain words | Example |
 |---|---|---|
@@ -471,7 +575,7 @@ It's cheating because the other players don't know. They think they're playing a
 * typing every action takes seconds, at a regular rhythm, which is what the timing checks look for;
 * a second screen full of advice is obvious on any video.
 
-### 9.3 Real cases
+### 10.3 Real cases
 
 | When | What happened | Source |
 |---|---|---|
@@ -484,22 +588,40 @@ It's cheating because the other players don't know. They think they're playing a
 | June 2025 | **WPT Global** published its first cheating report: 50 banned accounts, and $166,885 seized between January and May 2025, all given back to the players affected | [Pokerfuse](https://pokerfuse.com/news/poker-room-news/222292-wpt-global-shares-first-ever-cheating-report/) |
 | Sept 2026 | **ACR Poker:** a video showed a player using a real-time assistance tool at ACR's tables. It had been posted by the tool's own makers, to advertise it. ACR opened an investigation, and its CEO said: *"We catch you, we ban you for life."* | [Poker.org](https://www.poker.org/latest-news/blatant-cheating-chris-moneymaker-reacts-to-viral-video-as-acr-issues-statement-adAZn5L0Q7E5/) |
 
-### 9.4 Why it's not worth it
+### 10.4 Why it's not worth it
 
 * **Banned for good.** Sites close cheating accounts permanently.
 * **The money is taken.** Balances are confiscated and given back to the players who were cheated.
 * **Live events too.** PokerStars and partypoker bar online cheaters from their live tournaments, and GGPoker has said the same for the WSOP.
 * **It becomes public.** Cases end up in the poker press, sometimes with the player's name, and videos spread fast.
-* **The edge is small anyway.** The site's fee and luck already eat most of it: with a 7% fee, you need to win 35.8% of matches just to break even (section 10).
+* **The edge is small anyway.** The site's fee and luck already eat most of it: with a 7% fee, you need to win 35.8% of matches just to break even (section 12).
 * **Detection keeps improving.** Every case teaches the security teams something, and makers of study tools, like GTO Wizard, now help the sites.
 
-### 9.5 My take
+### 10.5 My take
 
 > Personally, like everyone, I like making money. What I enjoy most is finding solutions with new technology like AI: using my skills to earn money, discover new things, or help humanity move forward. Here, both sides keep getting better: the cheaters attacking the sites (the "red team") and the sites' security teams defending them (the "blue team"). The realistic result would be a small profit at best, for a big risk. My time is better invested elsewhere, and I'd recommend the same to anyone reading this.
 
 ---
 
-## 10. Will it make you money? Honestly: not necessarily
+## 11. Ups and downs of a program like this in online poker
+
+A program like Spin Advisor can make you a better player when you use it to learn. Used during real-money play, it's cheating. Here's the balance, as I see it:
+
+| Ups | Downs |
+|---|---|
+| **Learning:** every play comes with its reason in numbers, so you learn ranges, pot odds and all-in spots by seeing them again and again | **Site rules:** real-money poker sites forbid real-time help, even when everything is typed by hand |
+| **Review:** every decision is recorded, so you can replay hands afterwards, with no clock running | **Bans:** accounts closed for good, balances confiscated, and sometimes live events barred too |
+| **Finding mistakes:** the hands where you ignored the advice show your leaks, such as calling too many all-ins or giving up too easily | **Unfair to other players:** they think they're playing against one person, not a person plus a calculator |
+| **Measuring progress:** win rate and BB per hand, with honest uncertainty ranges, with and without the advice | **Fees:** with a 7% fee you need to win 35.8% of matches to break even. In the simulation, following the engine's advice every time against solid bots reached only 36.0% |
+| **Reading opponents:** the coach shows which habits matter, and how much evidence a read really needs | **Luck:** it takes hundreds of matches to prove anything, so a good or bad week means little |
+| **Safe practice:** simulations, drills, and private games where every player agrees | **Time pressure:** a few seconds per decision isn't enough to type the hand, read the advice and act |
+| | **AI cost:** up to about $0.60 per match on Opus (estimated, section 7.3), which is a lot next to a low buy-in |
+
+> ❌ **Using it during real-money play is cheating**, even if every action is typed by hand. How sites detect it, real cases and what happens to the players caught: [section 10](#10-what-if-someone-used-it-to-cheat-detection-real-cases-and-why-its-not-worth-it).
+
+---
+
+## 12. Will it make you money? Honestly: not necessarily
 
 This project is about **learning and measurement, not a promise of profit.**
 
@@ -509,14 +631,13 @@ This project is about **learning and measurement, not a promise of profit.**
 * **After the flop, it's a good guide, not the truth.** That part of the engine uses sensible rules, not a full poker "solver".
 * **A great week proves little.** Small samples lie (see section 7).
 * **Test games aren't real games.** What works on simulated hands, or later against a few people you know, may not work online.
-* **The AI coach costs a few cents per question.** That adds up at low stakes.
-* **Using it while playing for real money is against site rules** (see sections 8, 9 and 11). The honest way to profit from it is to **study with it and become a better player**.
+* **Rules, bans, fees and AI cost** are covered in the [ups and downs](#11-ups-and-downs-of-a-program-like-this-in-online-poker). The honest way to profit from it is to **study with it and become a better player** (section 14).
 
 **Bottom line:** used well, it can make you a sounder, more self-aware player. It can't beat the fees and the luck for you.
 
 ---
 
-## 11. Where it's OK to use
+## 13. Where it's OK to use
 
 | Situation | OK? |
 |---|---|
@@ -529,7 +650,7 @@ Always check the rules of the platform you play on. Responsibility lies with the
 
 ---
 
-## 12. How to train with it: from beginner towards pro
+## 14. How to train with it: from beginner towards pro
 
 No tool turns anyone into a professional. What Spin Advisor *can* do is make your mistakes **visible and measurable**. That's the core of deliberate practice.
 
@@ -541,7 +662,7 @@ No tool turns anyone into a professional. What Spin Advisor *can* do is make you
 
 ---
 
-## 13. Privacy and security
+## 15. Privacy and security
 
 * **Your data stays on your computer.** Everything is saved in your browser until you export it. There's no server, no login and no tracking.
 * **The AI coach is optional.** When it's on, it receives only cards, numbers and the labels *Hero* / *Opponent A* / *Opponent B*, never real names.
@@ -557,7 +678,7 @@ No tool turns anyone into a professional. What Spin Advisor *can* do is make you
 
 ---
 
-## 14. Quick keyboard guide
+## 16. Quick keyboard guide
 
 Everything works from the keyboard. A yellow outline always shows **whose turn it is**, and the keys act for that player.
 
@@ -577,7 +698,7 @@ Everything works from the keyboard. A yellow outline always shows **whose turn i
 
 ---
 
-## 15. Under the hood: for developers
+## 17. Under the hood: for developers
 
 **No framework, no build step, no server.** It's plain HTML, CSS and JavaScript, so you can open `index.html` and it runs, even straight from your disk.
 
@@ -599,6 +720,11 @@ js/chart.js             chip chart in Results
 js/vendor/              official Anthropic SDK (bundled, MIT licence)
 tools/build-data.js     regenerates js/data.js
 tools/test-engine.js    engine test suite
+tools/sim-core.js       shared simulation code: plays whole matches with the app's rules and engine
+tools/benchmark.js      engine benchmark: the engine against simple bots
+tools/advice-benchmark.js  advice benchmark: simulated weak players with and without the advice
+tools/coach-benchmark.js   coach benchmark: engine vs engine + AI coach vs a perfect player
+docs/                   benchmark results and screenshots
 ```
 
 **How it's checked:**
@@ -608,6 +734,7 @@ tools/test-engine.js    engine test suite
 | **22 engine tests** (`node tools/test-engine.js`) | Hand strength and win chances (AA vs KK ≈ 82%), side pots, ICM, known all-in spots (e.g. fold 7-2 offsuit, shove A-10 suited at 10 BB), basic after-the-flop play, opponent tracking. About 6 ms per all-in decision |
 | **Reference charts** | Heads-up Nash tables match published charts (10 BB: the small blind shoves ~60%, the big blind calls ~37%) |
 | **Automated browser tests** | Full hands typed in a headless browser:<br>• what the coach receives (anonymised, correct format);<br>• cancelling a question;<br>• no coach in control sessions;<br>• the key never ending up in saved data;<br>• shown cards and settling by the cards;<br>• the cost meter;<br>• the End-session step. These run against a simulated AI, so they cost nothing |
+| **Simulation benchmarks** (`tools/*benchmark.js`) | Thousands of simulated matches against bots, with duplicate deals and 95% ranges. Same seed, same results. Results in section 7.2 and [docs/](docs/benchmark-results.md) |
 | **Secret audit** | No keys, tokens, emails or personal paths in the repository or its history |
 
 **Further reading:**
@@ -619,16 +746,18 @@ tools/test-engine.js    engine test suite
 
 ---
 
-## 16. Limitations, credits and licence
+## 18. Limitations, credits and licence
 
 **Limitations:**
-* **Manual entry is the main limit.** It's too slow for real-time Spin & Go, and one missed action makes the advice wrong (see section 7). `Z` (undo) helps fix mistakes.
+* **Manual entry is the main limit.** It's too slow for real-time Spin & Go, and one missed action makes the advice wrong (section 7.5). `Z` (undo) helps fix mistakes.
+* **Only simulations so far.** Every result in this README comes from simulated players, not real people.
 * **The 3-player "unbeatable" tables are approximations.** They assume equal stacks, and estimate 3-way all-ins from 2-way results. Live advice relies on the simulations, not on the tables alone.
-* **After the flop, the engine follows sensible rules**, not a full game-theory solver.
+* **After the flop, the engine follows sensible rules**, not a full game-theory solver, and it reads every opponent the same way there (section 8.3).
 * **Opponent profiles need a few dozen hands** before they mean much.
-* **The AI coach can be wrong.** It's a second opinion, and its confidence is its own estimate.
+* **The AI coach can be wrong.** It's a second opinion, and its confidence is its own estimate. It was benchmarked with Claude Haiku only, on river decisions, with far more opponent history than a real game gives (section 7.2).
 
 **Credits:**
+* Built with the help of Claude Code. The research questions, the design choices and the decision not to read the screen are mine.
 * The AI coach uses the official **Anthropic TypeScript SDK**, bundled in `js/vendor/` under its MIT licence.
 * Poker and statistics theory:
   * Nash push/fold equilibria;
@@ -636,6 +765,6 @@ tools/test-engine.js    engine test suite
   * Monte Carlo simulation;
   * Wilson confidence intervals.
 
-**Licence:** [MIT](LICENSE). You may use, copy, modify and share the code, as long as the licence notice stays with it. It comes with no warranty. The licence covers the code only: it doesn't change the fair-use rules in [section 11](#11-where-its-ok-to-use).
+**Licence:** [MIT](LICENSE). You may use, copy, modify and share the code, as long as the licence notice stays with it. It comes with no warranty. The licence covers the code only: it doesn't change the fair-use rules in [section 13](#13-where-its-ok-to-use).
 
 *Educational and research project. Not affiliated with any poker site or with Anthropic.*

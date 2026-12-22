@@ -62,7 +62,7 @@ flowchart TB
     API -- "structured answer" --> PANEL[Purple coach panel]
 ```
 
-**The real-world limit.** Every card and every action is typed by hand. There wasn't time yet to test it with friends who had agreed to take part, so I ran local tests (simulations). They showed that this can't keep up with real Spin & Go speed, and that one missed action makes the advice wrong. Details, and why the app deliberately doesn't read the screen: [README, sections 7 and 8](README.md#7-what-testing-has-shown-so-far).
+**The real-world limit.** Every card and every action is typed by hand. My local tests (simulations only, no real people yet) showed that this can't keep up with real Spin & Go speed, and that one missed action makes the advice wrong. The test results are in the [README, section 7](README.md#7-what-testing-has-shown-so-far), and why the app deliberately doesn't read the screen is in [section 9](README.md#9-why-it-doesnt-read-the-screen-on-purpose).
 
 ---
 
@@ -534,11 +534,14 @@ The coach's fixed instructions (the "system prompt", `SYSTEM` in `js/coach.js`) 
 
 | | Claude Opus 5.5 (default) | Claude Sonnet 5.5 | Claude Haiku 5.5 |
 |---|---|---|---|
-| Judgement on opponents | best | good | basic |
-| Speed in this app | fast, with fast mode (Opus only) | standard | fastest |
+| Benchmarked in this project | not yet | not yet | yes: +0.18 BB per river decision against simulated habit bots ([README, section 7.2](README.md#72-simulation-benchmarks-does-the-advice-help-and-does-the-coach-add-anything)) |
+| In general (Anthropic's description) | the most capable of the three | in between | the fastest and cheapest |
+| Fast mode | yes (up to 2.5× faster answers at 2× the price) | no | no |
 | Price per million tokens (input / output) | $4 / $20, or $8 / $40 in fast mode | $2 / $10 | $0.10 / $0.50 |
 | Refusal fallback | yes | yes | no |
-| Best for | real experiment sessions | if Opus feels too slow or costly | testing the setup |
+| Best for | coached sessions (the default), once it has been benchmarked | a cheaper middle option | testing the setup, benchmarks |
+
+Whether Opus or Sonnet gives better poker reads than Haiku in this app is **not tested**. Prices per question and per match, marked measured or estimated, are in the [README, section 7.3](README.md#73-which-ai-model-for-the-coach-quality-waiting-time-and-cost).
 
 **Keep the same model for every coached session** in an experiment, so the results compare like with like.
 
@@ -554,14 +557,15 @@ The **behaviour profiler** builds a profile of each opponent from every recorded
 
 **The profile contains:**
 * **Before the flop:** VPIP, PFR, what they do when first in (limp, raise or all-in, with how many times), and what they do against a raise (fold, call or re-raise, with how many raises they faced).
-* **After the flop:** how often they see the flop, how often they bet again after raising before the flop ("continuation bet"), what they do when someone bets (fold, call or raise), how aggressive they are ((bets + raises) ÷ calls), their average bet size as % of the pot, and how often they reach and win a showdown.
+* **After the flop:** how often they see the flop, how often they bet again after raising before the flop ("continuation bet"), what they do when someone bets (fold, call or raise), how aggressive they are ((bets + raises) ÷ calls), their average bet size as % of the pot, and how often they reach and win a showdown after seeing the flop. All-ins before the flop are counted separately, so the showdown rate can't go above 100%.
+* **On the river:** how often they bet when nobody has bet yet, and how often they fold when someone bets, each with its number of occasions. River habits like bluffing too much show up most clearly here.
 * **Recent hands:** their last 8 hands, one line each, e.g. `BTN 25bb: P:raise 2.5bb, F:bet 50% pot [showed Ks Qs = pair] → +2.0bb`.
 * **Cards shown at showdown:** each hand you typed in the winner box is rated on the final board:
   * **strong:** two pair or better that beats the board;
   * **medium:** one pair of their own;
   * **weak:** no better than the board.
 
-  The ratings are counted separately for hands where they **bet or raised** after the flop and hands where they only **checked or called**, and the last 10 are sent with how they played them. That's how the coach can say *"Opponent A's two river raises were both bluffs"*.
+  The ratings are counted separately for hands where they **bet or raised on the river**, hands where they **bet or raised** after the flop, and hands where they only **checked or called**. Shown hands where they had no decision after the flop (usually an all-in before the flop) are counted on their own. The last 10 shown hands where they acted after the flop are sent with how they were played, plus the last 3 of the others. That's how the coach can say *"Opponent A's two river raises were both bluffs"*.
 
 The same summary appears in Setup → *Opponent tracking*.
 
@@ -607,7 +611,7 @@ Claude Opus 5.5 always thinks before answering. The **effort** setting controls 
 | **Never blocks** | You can act at any time; acting cancels the pending question |
 | **Time limit** | 45 seconds, then a clear "play on" message |
 
-Each answer's time, effort, speed and spot rating are recorded. The Results tab shows the **median answer time**: check it after your first session. For more speed, choose *Always low*, or switch to Claude Haiku 5.5 (fastest and cheapest, but less judgement).
+Each answer's time, effort, speed and spot rating are recorded. The Results tab shows the **median answer time**: check it after your first session. For more speed, choose *Always low*, or switch to Claude Haiku 5.5 (the fastest and cheapest, and the only model benchmarked so far).
 
 ### 6.9 Reading the coach panel, and its cost
 
@@ -617,7 +621,7 @@ Each answer's time, effort, speed and spot rating are recorded. The Results tab 
 * **Summary, explanation and reads.** The reads are useful for the rest of the hand, not just this decision.
 * **Follow coach** (`Shift+Enter`) plays it. `Enter` still plays the engine.
 
-**Cost.** A question is roughly 2,000 to 3,000 tokens in, plus a few hundred to a couple of thousand tokens out (thinking included). On Opus 5.5 that's **about a cent to a few cents per question**, depending on effort and fast mode. Skipping obvious spots removes a large share of questions.
+**Cost.** A question is roughly 2,000 to 3,000 tokens in, plus a few hundred to a couple of thousand tokens out (thinking included). In the coach benchmark, Haiku 5.5 cost about **$0.0015** per medium-effort question (measured). At list prices, the same questions would cost about **3 cents** on Sonnet 5.5 and about **6 cents** on Opus 5.5, or 12 cents in fast mode (estimated). Low-effort questions cost less. Skipping obvious spots removes about a third of the questions (estimated from simulated matches). Per-match estimates: [README, section 7.3](README.md#73-which-ai-model-for-the-coach-quality-waiting-time-and-cost).
 
 **The cost meter.** Each answer's token usage is priced with Anthropic's list prices (`PRICES` in `js/coach.js`; fast mode doubles them). Refused or cut-off answers count, because they're billed; cancelled questions don't. The running total shows in the coach panel header (`≈ $0.05 · 2 q`), in Results, in the hands CSV and on the End-session screen. It's an estimate: the Console's *Cost* page is the real bill.
 
@@ -690,7 +694,7 @@ Control, assisted, and assisted + AI coach: what the player sees in each, and wh
 
 ### 8.3 How the app judges a win rate
 
-Luck dominates small samples: the plain explanation is in the [README, section 3.6](README.md#36-fair-splits-and-luck), and how many matches a real test needs is in [section 7.5](README.md#75-my-conclusion).
+Luck dominates small samples: the plain explanation is in the [README, section 3.6](README.md#36-fair-splits-and-luck), and how many matches a real test needs is in [section 7.6](README.md#76-my-conclusion).
 
 * **The method.** The app computes the 95% confidence interval (the range the true win rate very likely lies in) with the **Wilson** method. For 10 wins in 25 matches, it runs from **23.4% to 59.3%**.
 * **"Significant".** The app marks a result as significant only when the whole interval sits above (or below) 33.3%. In the example above it doesn't, so the 40% proves nothing yet.
@@ -726,7 +730,7 @@ Luck dominates small samples: the plain explanation is in the [README, section 3
 
 ### 9.2 Recommended model settings
 
-* **Real sessions:** Claude Opus 5.5 with *Thinking: Auto*, fast mode and *skip obvious spots* (the defaults). The coach's value is judgement about people, which is where Opus is strongest.
+* **Real sessions:** Claude Opus 5.5 with *Thinking: Auto*, fast mode and *skip obvious spots* (the defaults). Opus is Anthropic's most capable model of the three, but only Haiku has been benchmarked here, so whether Opus gives better reads in this app is not tested. Running the coach benchmark on Opus first is the honest next step (about $17 to $19, estimated).
 * **Testing the setup:** Claude Haiku 5.5.
 * **If it feels slow:** check the median answer time in Results after the first session. Try *Always low* first, then Claude Sonnet 5.5.
 
@@ -759,14 +763,14 @@ Luck dominates small samples: the plain explanation is in the [README, section 3
 
 ## 10. Limits to keep in mind
 
-The main limits (manual entry, approximate 3-player tables, rule-based play after the flop, opponent profiles that need time, a coach that can be wrong) are listed in the [README, section 16](README.md#16-limitations-credits-and-licence). The technical details behind them:
+The main limits (manual entry, approximate 3-player tables, rule-based play after the flop, opponent profiles that need time, a coach that can be wrong) are listed in the [README, section 18](README.md#18-limitations-credits-and-licence). The technical details behind them:
 
 * **Missed or mistyped actions.** Check *This hand, step by step* against the real table, and use `Z` to undo. For relaxed study, replay hands after the session.
 * **The 3-player Nash tables.** They assume equal stacks and Chip EV, and estimate 3-way all-ins from 2-way results. They're a starting point for ranges; live advice comes from the simulations.
-* **After the flop.** The engine follows the rules of section 4.8, not a full game-theory solver. It doesn't plan bluffs or multi-street lines.
+* **After the flop.** The engine follows the rules of section 4.8, not a full game-theory solver. It doesn't plan bluffs or multi-street lines, and it narrows every opponent's range the same way, whatever their habits. The coach benchmark measured how much that leaves on the table ([README, section 8.3](README.md#83-the-engines-blind-spots-after-the-flop)).
 * **Opponent adjustments.** Early in a session, ranges are mostly Nash, because the push and call factors start close to 1 (section 4.3).
 * **Simulation noise.** A spot within about ±0.1 BB can flip between two answers. Those are genuinely close decisions.
-* **The AI coach.** Its reads are only as good as the sample behind them, and its suggestions aren't simulated. The engine's numbers remain the reference.
+* **The AI coach.** Its reads are only as good as the sample behind them, and its suggestions aren't simulated. The engine's numbers remain the reference. It has been benchmarked with Haiku only, on river decisions, after 4,000 hands of history per opponent ([README, section 7.2](README.md#72-simulation-benchmarks-does-the-advice-help-and-does-the-coach-add-anything)).
 
 ---
 
@@ -785,7 +789,7 @@ The main limits (manual entry, approximate 3-player tables, rule-based play afte
 
 ## 12. For developers: files and functions
 
-The overview (no framework, no build step, no server) and the short file list are in the [README, section 15](README.md#15-under-the-hood-for-developers). All scripts share one `SA` namespace, which is why the page even works straight from disk.
+The overview (no framework, no build step, no server) and the short file list are in the [README, section 17](README.md#17-under-the-hood-for-developers). All scripts share one `SA` namespace, which is why the page even works straight from disk.
 
 ### 12.1 Files
 
@@ -808,6 +812,11 @@ The overview (no framework, no build step, no server) and the short file list ar
 | `js/chart.js` | The chip-stack chart | No |
 | `tools/build-data.js` | Regenerates `js/data.js` (`node tools/build-data.js 2000`, about 30 s) | No |
 | `tools/test-engine.js` | 22 engine checks (`node tools/test-engine.js` → `all passed`) | No |
+| `tools/sim-core.js` | Shared simulation code for the benchmarks: plays whole 3-player matches in Node with the app's own table rules and engine, the bots, duplicate deals and the 95% range formulas | No |
+| `tools/benchmark.js` | Engine benchmark: the engine against simple bots. Writes `docs/benchmark-results.md` | No |
+| `tools/advice-benchmark.js` | Advice benchmark: simulated weak players following the advice 0% to 100% of the time. Writes `docs/advice-benchmark-results.md` | No |
+| `tools/coach-benchmark.js` | Coach benchmark: engine alone vs engine + coach vs a perfect player, on river spots against four bot types. Free checks (`--check`, `--offline`, `--estimate`); the paid run reads the key only from `ANTHROPIC_API_KEY`. Writes `docs/coach-benchmark-results.md` | **Only in the paid run** (Anthropic API) |
+| `docs/` | Benchmark results and screenshots | No |
 
 <details>
 <summary><b>Function reference</b></summary>

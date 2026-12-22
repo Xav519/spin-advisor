@@ -309,7 +309,7 @@ function report(opt, results, secs, matches) {
     '**Caveats:**',
     '* The gains use paired 95% ranges: each deal set is compared with itself at 0%, so most of the luck of the cards cancels out.',
     '* At 100% every player simply follows the engine, so the three players get exactly the same results there. They match [benchmark-results.md](benchmark-results.md), which used the same cards and seeds.',
-    '* The players and bots are simple and never adapt. Real people are more varied, and a real player using the tool would also make typing mistakes and lose time (README, section 7.4).',
+    '* The players and bots are simple and never adapt. Real people are more varied, and a real player using the tool would also make typing mistakes and lose time (README, section 7.5).',
     ...results.flatMap((r) => r.rows.filter((x) => x.noAnswer).map((x) => `* ${PLAYERS[r.player]} vs ${GROUPS[r.group].label} at ${x.p * 100}%: ${x.noAnswer} decisions without an engine answer.`)),
     '',
   );

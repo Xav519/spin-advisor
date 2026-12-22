@@ -52,13 +52,13 @@
   // The Claude models you can choose in Setup. Opus is the default because the
   // coach's value is judgement about people, where the biggest model is best.
   const MODELS = [
-    { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 — best judgment' },
+    { id: 'claude-opus-5-5', label: 'Claude Opus 5.5 (default, not benchmarked)' },
     { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5 — faster, cheaper' },
     { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5 — fastest, cheapest' },
   ];
   // Fast mode (quicker answers at a higher price) is only offered for these models.
   const FAST_MODELS = ['claude-opus-5-5']; // models with fast mode on the Claude API
-  const modelLabel = (id) => (MODELS.find((m) => m.id === id) || { label: id }).label.split(' — ')[0];
+  const modelLabel = (id) => (MODELS.find((m) => m.id === id) || { label: id }).label.split(/ \u2014 | \(/)[0]; // the model name only, without the note after it
 
   /* ---------- API key (separate from the research data) ---------- */
   // Where the key is remembered: 'tab' = sessionStorage (forgotten when the tab closes, the default)
