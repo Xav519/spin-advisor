@@ -415,14 +415,14 @@ An earlier, weaker version of this test (one bot, scored with the real cards) wa
 
 ### 7.3 Which AI model for the coach? Quality, waiting time and cost
 
-The app can use three Claude models. **Only Haiku was tested** in the benchmark above, so nothing here claims that Sonnet or Opus gives better advice in this app. Each value is marked **measured**, **estimated** or **not tested**.
+The app can use three Claude models. **Only Haiku was tested** in the benchmark above, so nothing here claims that Sonnet or Opus gives better advice in this app. Each value is marked **measured**, **observed**, **estimated** or **not tested**.
 
 | | Claude Haiku 5.5 | Claude Sonnet 5.5 | Claude Opus 5.5 (app default) |
 |---|---|---|---|
 | **List price per million tokens** (in / out) | $0.10 / $0.50 | $2 / $10 | $4 / $20 ($8 / $40 in fast mode) |
 | **Price per question** (medium effort) | about $0.0015: **measured** ($0.47 for 320 questions) | about $0.03: **estimated** | about $0.06, or $0.12 in fast mode: **estimated** |
 | **Cost per match** (about 11 questions) | up to about $0.02: **estimated** | up to about $0.30: **estimated** | up to about $0.60, or $1.20 in fast mode: **estimated** |
-| **Waiting time** | **not measured** (the fastest of the three, according to Anthropic) | **not tested** | **not tested** (fast mode: up to 2.5× faster answers, according to Anthropic) |
+| **Waiting time** | **not measured** (the fastest of the three, according to Anthropic) | **not tested** | about 9 seconds in fast mode with Thinking: Auto: **observed** when I tried the app myself, 13 answers only |
 | **Advice quality here** | +0.18 BB per river decision against habit bots: **measured** (simulated) | **not tested** | **not tested** |
 | **Best use in this project** | Benchmarks, testing the setup, cheap practice | A middle option, worth testing next | The app's default for coached sessions, but it should be benchmarked before anyone relies on it |
 
@@ -432,7 +432,7 @@ The app can use three Claude models. **Only Haiku was tested** in the benchmark 
 
 **The trade-offs for real-time use.** A Spin & Go gives each player only a few seconds per decision. In those seconds, the hand has to be typed, the advice read and the decision clicked. The engine answers in milliseconds; the coach has to receive the question, think and answer.
 * **Quality:** Haiku gave a small, measured gain. Opus is Anthropic's most capable model of the three in general, but whether that means better poker reads here is not tested.
-* **Waiting time:** a bigger model, or more thinking, usually means a longer wait. I didn't measure answer times in the benchmark. An answer that arrives after you've had to act is worth nothing.
+* **Waiting time:** a bigger model, or more thinking, usually means a longer wait. I didn't measure answer times in the benchmark. When I tried the app myself, Opus took about 9 seconds per answer (13 answers only), which is a long wait when you only have a few seconds to decide. An answer that arrives after you've had to act is worth nothing.
 * **Cost:** per question, Opus costs about 40 times as much as Haiku. Up to about $0.60 per match is a lot next to a low buy-in.
 * **My take:** no model fixes the real bottleneck, which is typing (section 7.5). When reviewing hands after playing, the clock doesn't matter, and cost is the only trade-off left. Before trusting Opus as the default, it should go through the same benchmark.
 
@@ -458,7 +458,7 @@ The format is hyper-turbo: each player has only a few seconds to act, and the bl
 The local tests, typing simulated hands at the pace of a real game, made these problems clear:
 * **Manual entry can't keep up.** Typing every card and every action, then reading the advice, takes longer than the few seconds each decision allows. At real speed, the player would fall behind the game and have to rush their own decisions.
 * **One missed action makes the advice wrong.** If an action is skipped or mistyped, the tool's picture of the table is wrong, and so is all the advice that follows. *Garbage in, garbage out.*
-* **The AI coach adds a wait.** Its answer has to arrive on top of the typing, and the decision clock keeps running meanwhile. I haven't measured how long that wait is (section 7.3).
+* **The AI coach adds a wait.** Its answer has to arrive on top of the typing, and the decision clock keeps running meanwhile. When I tried the app myself, Opus took about 9 seconds per answer (13 answers only); I haven't measured it for Haiku or Sonnet (section 7.3).
 
 ### 7.6 My conclusion
 
