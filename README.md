@@ -655,11 +655,11 @@ Always check the rules of the platform you play on. Responsibility lies with the
 
 No tool turns anyone into a professional. What Spin Advisor *can* do is make your mistakes **visible and measurable**. That's the core of deliberate practice.
 
-1. **📍 Find your starting point.** Play a few **control** sessions, with the advice hidden. How often do your decisions match the maths? How many chips do you win per hand? That's your baseline.
-2. **📚 Learn with the explanations on.** In **assisted** sessions, read the *why* behind each play: how strong your hand needs to be, and when going all-in is right. Short-stack poker is mostly about these spots, and they can be learned.
-3. **🔎 Hunt your leaks.** Export your hands and look at the ones where you **ignored** the advice. Are they always the same kind of mistake? Calling all-ins too often, or giving up too easily?
-4. **🧠 Learn to read people.** In **coach** sessions, notice when adapting to a specific opponent beats the textbook play, and how much evidence that takes.
-5. **🎯 Need it less.** Go back to control sessions. Real progress means your **unaided** decisions match the maths more often, and your results improve. **The goal is to stop needing the tool.**
+1. **Find your starting point.** Play a few **control** sessions, with the advice hidden. How often do your decisions match the maths? How many chips do you win per hand? That's your baseline.
+2. **Learn with the explanations on.** In **assisted** sessions, read the *why* behind each play: how strong your hand needs to be, and when going all-in is right. Short-stack poker is mostly about these spots, and they can be learned.
+3. **Hunt your leaks.** Export your hands and look at the ones where you **ignored** the advice. Are they always the same kind of mistake? Calling all-ins too often, or giving up too easily?
+4. **Learn to read people.** In **coach** sessions, notice when adapting to a specific opponent beats the textbook play, and how much evidence that takes.
+5. **Need it less.** Go back to control sessions. Real progress means your **unaided** decisions match the maths more often, and your results improve. **The goal is to stop needing the tool.**
 
 ---
 
