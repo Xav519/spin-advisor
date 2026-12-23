@@ -125,15 +125,15 @@ You don't need to know poker to follow this. Each idea gets one plain sentence, 
 ### 3.2 Is it worth it? Measuring a decision
 
 **Pot odds.** The smallest chance of winning that makes a bet worth paying for.
-* *Everyday example:* a friend says: "Put in €5. If you win, you take all €20 on the table." You need to win at least 1 time in 4 (25%) for that to be worth it over many tries.
+* *Everyday example:* a friend says: "Put in \$5. If you win, you take all \$20 on the table." You need to win at least 1 time in 4 (25%) for that to be worth it over many tries.
 * *In poker:* the pot (the chips in the middle) is 100, and an opponent bets 50. To call, you pay 50 to play for a pot of 200. You need to win at least 50 ÷ 200 = **25%** of the time. Win more often than that and calling pays off; less often, and you should fold.
 
 **EV (expected value).** What a choice gives you on average, if you could repeat it many times.
-* *Everyday example:* you win €2 when a coin lands heads and lose €1 when it lands tails. On average, each flip earns you **+€0.50**, even though you lose half the flips.
+* *Everyday example:* you win \$2 when a coin lands heads and lose \$1 when it lands tails. On average, each flip earns you **+\$0.50**, even though you lose half the flips.
 * *In poker:* a play that wins 30 chips 40% of the time and loses 10 chips 60% of the time is worth 0.4 × 30 − 0.6 × 10 = **+6 chips** on average. It still loses 6 times out of 10. EV is about the long run, not this one hand.
 
 **The big blind as a ruler.** Counting chips in big blinds, because the big blind keeps growing and a plain chip count can mislead.
-* *Everyday example:* €20 buys a nice lunch in a small café, but only a sandwich at an airport. What counts is what the money buys where you are.
+* *Everyday example:* \$20 buys a nice lunch in a small café, but only a sandwich at an airport. What counts is what the money buys where you are.
 * *In poker:* with blinds of 10 and 20, a stack of 400 chips is **20 BB**: plenty to play with. Once the blinds reach 50 and 100, the same 400 chips are only **4 BB**, and you're almost forced to go all-in or fold. That's why the app gives its results in BB.
 
 ### 3.3 The "unbeatable" baseline
@@ -158,15 +158,15 @@ You don't need to know poker to follow this. Each idea gets one plain sentence, 
 ### 3.5 How deep the game is
 
 **Effective stack.** The most you can actually win or lose in one hand.
-* *Everyday example:* you have €50 and your friend has €30. Whatever you bet between you, the most either of you can win or lose is €30.
+* *Everyday example:* you have \$50 and your friend has \$30. Whatever you bet between you, the most either of you can win or lose is \$30.
 * *In poker:* you have 500 chips, and your opponents have 300 and 200. You can never lose more than **300** in this hand, so that's your effective stack. With blinds of 10 and 20, that's 15 BB.
 
 **SPR (stack-to-pot ratio).** How much you have left to bet, compared with what's already in the middle.
-* *Everyday example:* risking your last €150 for a chance at €300 is a very different decision from risking €150 for a chance at €20.
+* *Everyday example:* risking your last \$150 for a chance at \$300 is a very different decision from risking \$150 for a chance at \$20.
 * *In poker:* you have 150 chips left, and the pot is 300. Your SPR is 150 ÷ 300 = **0.5**. With so much already in the middle compared with what you have left, folding a decent hand usually throws away too much.
 
 **Realised equity.** The part of your chance of winning that you actually get to use, because you may have to give up before the end.
-* *Everyday example:* you hold a raffle ticket with a 40% chance of winning. But before the draw, the organiser asks everyone for another €50. If you can't or won't pay, you lose your ticket. So in practice your chance is lower than 40%.
+* *Everyday example:* you hold a raffle ticket with a 40% chance of winning. But before the draw, the organiser asks everyone for another \$50. If you can't or won't pay, you lose your ticket. So in practice your chance is lower than 40%.
 * *In poker:* on the flop, your hand would win 40% of the time if you saw every card for free. But if an opponent makes a big bet on the turn, you may have to fold. So when you only call, you win less often than your 40% suggests, and the app takes that into account.
 
 ### 3.6 Fair splits and luck
