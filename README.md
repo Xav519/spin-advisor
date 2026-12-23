@@ -464,13 +464,7 @@ The local tests, typing simulated hands at the pace of a real game, made these p
 
 > Spin Advisor works as a **lab and a study tool**. It's great for measuring decisions, reviewing hands, learning ranges and testing ideas at a slower pace. But **for real-time play at Spin & Go speed, typing everything by hand is the bottleneck.** In its current form, the project is mostly **theoretical and experimental**.
 
-The simulation benchmarks (section 7.2) show that the engine's advice wins against simple bots, and that the coach adds a small gain against opponents with a clear habit. But no live sessions have been played yet, so there are no results against real people. The table below will be filled in once the live tests are done, and it will take many matches to prove anything (see the sample-size note below).
-
-| Session type | Sessions | Matches | Win % (95% range) | Chips won per hand (BB) | Followed the advice |
-|---|---|---|---|---|---|
-| Control | – | – | – | – | – |
-| Assisted | – | – | – | – | – |
-| Assisted + AI coach | – | – | – | – | – |
+The simulation benchmarks (section 7.2) show that the engine's advice wins against simple bots, and that the coach adds a small gain against opponents with a clear habit. But no live sessions have been played yet, so there are no results against real people. I'll add those results if I run the live tests, and it will take many matches to prove anything (see the sample-size note below).
 
 <details>
 <summary><b>📏 Why so many games are needed (sample size)</b></summary>
