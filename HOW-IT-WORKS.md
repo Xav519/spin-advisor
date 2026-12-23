@@ -40,7 +40,7 @@ Spin Advisor is **a single web page that runs inside your browser**. There's no 
 | **In plain words** | A calculator that knows poker's rules and odds | An experienced player standing behind you, who has watched your opponents all evening |
 | **What it does** | Works out the play that earns the most on average | Reads how each opponent actually plays, and says whether to adapt |
 | **Where it runs** | On your computer. No internet needed | On Anthropic's servers (Claude). The only part that uses the internet |
-| **How fast** | 5 to 30 thousandths of a second | Adds a wait (about 9 seconds with Opus 5.5 when I tried the app myself, 13 answers only; not measured for Haiku in the benchmark) |
+| **How fast** | 5 to 30 thousandths of a second | Adds a wait (about 9 seconds with Opus 5.5 in fast mode with Thinking: Auto when I tried the app myself, 13 answers only; not measured for Haiku in the benchmark) |
 | **Strength** | Always right *about the numbers* | Knows *about the people* |
 | **Weakness** | Blind to people's habits beyond simple counts | Can be wrong; it's a language model |
 
@@ -146,7 +146,7 @@ What happens between "Villain 1 raised" and the advice on screen:
 | 5 | The advice box, the numbers and the guide bar update. The recommendation is recorded | instant |
 | 6 | If the coach is on, the app rates the spot: obvious, simple or hard (section 6.8) | instant |
 | 7 | Unless the spot is obvious, the coach's question is sent 0.12 s later | — |
-| 8 | Claude answers. The app checks the answer against the legal moves and shows the purple panel | a wait (about 9 seconds with Opus 5.5 when I tried the app myself, 13 answers only; not measured for Haiku in the benchmark) |
+| 8 | Claude answers. The app checks the answer against the legal moves and shows the purple panel | a wait (about 9 seconds with Opus 5.5 in fast mode with Thinking: Auto when I tried the app myself, 13 answers only; not measured for Haiku in the benchmark) |
 | 9 | You act: `Enter` (engine), `Shift+Enter` (coach) or your own keys. If you act before the coach answers, its question is cancelled | instant |
 
 **The engine's advice never waits for the coach.**
