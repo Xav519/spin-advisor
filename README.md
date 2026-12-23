@@ -645,7 +645,7 @@ This project is about **learning and measurement, not a promise of profit.**
 | Private games or test sites where **every player knows and agrees** (the setup planned for this project's live tests) | ✅ Yes |
 | Studying and reviewing hands **after** playing, practice drills | ✅ Yes |
 | Research on decision support, with willing participants | ✅ Yes |
-| Using it **while playing for real money** on a poker site | ❌ **No.** Real-time help is against almost every site's rules, even when typed by hand |
+| Using it **while playing for real money** on a poker site | ❌ **No.** It's unfair to the other players, and real-time help is against almost every site's rules, even when typed by hand |
 
 Always check the rules of the platform you play on. Responsibility lies with the user.
 
@@ -675,7 +675,7 @@ No tool turns anyone into a professional. What Spin Advisor *can* do is make you
   * a separate workspace with a monthly spending cap;
   * a fresh key that expires after a few hours;
   * delete the key after each session.
-* **The repository contains no secrets.** Exported data files contain real player names, so they're excluded from GitHub (`.gitignore`).
+* **The repository contains no secrets.** Exported data files could contain player names if someone types them in, so they're excluded from GitHub (`.gitignore`).
 
 ---
 
